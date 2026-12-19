@@ -41,6 +41,9 @@ button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;padding
 .btn{background:var(--accent);color:#fff;width:100%;margin-top:14px}
 .btn-green{background:var(--accent2);color:#06251a}
 .btn-ghost{background:var(--card2);color:var(--text);border:1px solid var(--border);width:100%;margin-top:10px}
+.rangebar{display:flex;gap:6px;flex-wrap:wrap;max-width:640px;margin:0 auto;padding:10px 16px 2px}
+.rangebar button{flex:1 1 auto;background:var(--card);color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:8px 4px;font-size:13px;font-weight:600;cursor:pointer}
+.rangebar button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .item{background:var(--card2);border-radius:12px;padding:12px;margin-bottom:10px}
 .item .meta{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.5}
@@ -89,6 +92,7 @@ nav button.active{color:var(--accent)}
   <h1>📊 Finance Dashboard</h1>
   <p>Nederland · Eurozone · Verenigde Staten · je eigen posities</p>
 </header>
+<div class="rangebar" id="rangebar" role="group" aria-label="Tijdsbestek"></div>
 <main>
 <section class="tab active" id="tab-overzicht">
   <div id="cache-note"></div>
@@ -172,8 +176,30 @@ var store={
 };
 var settings=store.get("finance-settings-v1",{fredKey:"",twelveKey:""});
 var positions=store.get("finance-positions-v1",[]);
-var cache=store.get("finance-cache-v1",{ts:0,series:{},btc:null,news:null});
+var cache=store.get("finance-cache-v2",{ts:0,series:{},btc:null,news:null});
 var livePrices={};
+var RANGES=[["1w","1W",7],["1m","1M",30],["3m","3M",91],["6m","6M",182],["1j","1J",365],["5j","5J",1826],["10j","10J",3652]];
+var RANGE_LABELS={"1w":"1 week","1m":"1 maand","3m":"3 maanden","6m":"6 maanden","1j":"1 jaar","5j":"5 jaar","10j":"10 jaar"};
+var rangeKey=store.get("finance-range-v1","5j");
+if(!RANGE_LABELS[rangeKey])rangeKey="5j";
+function rangeDays(){for(var i=0;i<RANGES.length;i++)if(RANGES[i][0]===rangeKey)return RANGES[i][2];return 1826;}
+function pointTime(pt){return Date.parse(pt.p.length===7?pt.p+"-01":pt.p);}
+function ranged(s){
+  if(!s||!s.points)return s;
+  var cutoff=Date.now()-rangeDays()*86400000;
+  var pts=s.points.filter(function(pt){return pointTime(pt)>=cutoff;});
+  var out={};for(var k in s)out[k]=s[k];out.points=pts;out._total=s.points.length;
+  return out;
+}
+function setRange(key){
+  rangeKey=key;store.set("finance-range-v1",key);
+  renderRangebar();renderAll();
+}
+function renderRangebar(){
+  document.getElementById("rangebar").innerHTML=RANGES.map(function(r){
+    return '<button type="button" class="'+(r[0]===rangeKey?"active":"")+'" onclick="setRange(\''+r[0]+'\')" aria-pressed="'+(r[0]===rangeKey)+'">'+r[1]+"</button>";
+  }).join("");
+}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(function(){t.classList.remove("show");},2600);}
 function fmtNum(v,dec){if(v==null||isNaN(v))return"—";return Number(v).toLocaleString("nl-NL",{minimumFractionDigits:dec,maximumFractionDigits:dec});}
@@ -271,13 +297,15 @@ function kpiCard(s,big,key){
   if(!s||!lastPoint(s))return '<div class="kpi">'+infoBtn(key)+'<div class="lbl">'+esc(s?s.label:"")+'</div><div class="val">—</div><div class="sub">Laden… of tik op Ververs cijfers</div></div>';
   var l=lastPoint(s),p=prevPoint(s),dec=s.dec==null?1:s.dec;
   var val=s.fmt==="eur"?fmtEur(l.v):fmtNum(l.v,dec)+(s.unit?" "+s.unit:"");
-  return '<div class="kpi">'+infoBtn(key)+'<div class="lbl">'+esc(s.label)+'</div><div class="val">'+val+'</div><div class="sub">'+periodLabel(l.p)+" · "+arrowHtml(s)+(p?" (was "+(s.fmt==="eur"?fmtEur(p.v):fmtNum(p.v,dec))+")":"")+"</div>"+chartSvg([s],big?110:64)+"</div>";
+  return '<div class="kpi">'+infoBtn(key)+'<div class="lbl">'+esc(s.label)+'</div><div class="val">'+val+'</div><div class="sub">'+periodLabel(l.p)+" · "+arrowHtml(s)+(p?" (was "+(s.fmt==="eur"?fmtEur(p.v):fmtNum(p.v,dec))+")":"")+"</div>"+(ranged(s).points.length>=2?chartSvg([ranged(s)],big?110:64):'<div class="empty">Maandelijkse KPI; kies langer tijdsbestek</div>')+"</div>";
 }
 function detailCard(s,key){
   if(!s||!lastPoint(s))return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s?s.label:"")+'</h2><p class="muted">Nog geen data opgehaald.</p></div>';
   var l=lastPoint(s),dec=s.dec==null?1:s.dec;
   var val=s.fmt==="eur"?fmtEur(l.v):fmtNum(l.v,dec)+(s.unit?" "+s.unit:"");
-  return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s.label)+'</h2><div style="font-size:28px;font-weight:800">'+val+' <span style="font-size:14px">'+arrowHtml(s)+'</span></div><p class="muted">Laatste meting: '+periodLabel(l.p)+(s.note?" · "+esc(s.note):"")+'</p><div class="chartbox">'+chartSvg([s],150)+'</div><p class="muted">Bron: '+esc(s.source||"")+" · laatste 5 jaar</p></div>";
+  var rs=ranged(s);
+  var chart=(rs.points&&rs.points.length>=2)?chartSvg([rs],150):'<div class="empty">Deze KPI komt maandelijks uit; kies een langer tijdsbestek voor de trend.</div>';
+  return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s.label)+'</h2><div style="font-size:28px;font-weight:800">'+val+' <span style="font-size:14px">'+arrowHtml(s)+'</span></div><p class="muted">Laatste meting: '+periodLabel(l.p)+(s.note?" · "+esc(s.note):"")+'</p><div class="chartbox">'+chart+'</div><p class="muted">Bron: '+esc(s.source||"")+" · grafiek: laatste "+RANGE_LABELS[rangeKey]+"</p></div>";
 }
 /* ---------- Data ophalen ---------- */
 function fetchJson(url){return fetch(url,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
@@ -290,7 +318,7 @@ function cbsPoints(rows,key){
     .map(function(r){return{p:r.Perioden.slice(0,4)+"-"+r.Perioden.slice(6,8),v:Number(r[key])};})
     .sort(function(a,b){return a.p<b.p?-1:1;});
 }
-var SINCE="2021MM01";
+var SINCE="2016MM01";
 function fetchCBS(){
   var jobs=[
     fetchJson(cbsUrl("83693NED","Perioden ge '"+SINCE+"'")).then(function(j){
@@ -325,11 +353,11 @@ function parseEcbCsv(text){
 function ecbUrl(flow,key,start){return "https://data-api.ecb.europa.eu/service/data/"+flow+"/"+key+"?format=csvdata&startPeriod="+start;}
 function fetchECB(){
   var jobs=[
-    fetchText(ecbUrl("FM","B.U2.EUR.4F.KR.DFR.LEV","2021-01-01")).then(function(t){
+    fetchText(ecbUrl("FM","B.U2.EUR.4F.KR.DFR.LEV","2016-01-01")).then(function(t){
       cache.series.euRente={label:"ECB-rente (deposit facility)",unit:"%",dec:2,source:"ECB",points:parseEcbCsv(t)}; }),
-    fetchText(ecbUrl("HICP","M.U2.N.000000.4D0.ANR","2021-01")).then(function(t){
+    fetchText(ecbUrl("HICP","M.U2.N.000000.4D0.ANR","2016-01")).then(function(t){
       cache.series.euInflatie={label:"Inflatie eurozone (HICP)",unit:"%",dec:1,source:"ECB/Eurostat",note:"jaarverandering",points:parseEcbCsv(t)}; }),
-    fetchText(ecbUrl("EXR","D.USD.EUR.SP00.A","2021-01-01")).then(function(t){
+    fetchText(ecbUrl("EXR","D.USD.EUR.SP00.A","2016-01-01")).then(function(t){
       cache.series.eurUsd={label:"EUR/USD",unit:"",dec:4,source:"ECB",note:"referentiekoers, dollars per euro",points:parseEcbCsv(t)}; })
   ];
   return Promise.allSettled(jobs);
@@ -366,19 +394,19 @@ function fetchFredOne(def){
   var attempts=[];
   if(settings.fredKey){
     attempts.push(function(){
-      var start=def[5]?"2020-01-01":"2021-01-01";
+      var start=def[5]?"2015-01-01":"2016-01-01";
       return fetchJson("https://api.stlouisfed.org/fred/series/observations?series_id="+id+"&api_key="+encodeURIComponent(settings.fredKey)+"&file_type=json&observation_start="+start)
         .then(function(j){return fredPoints(j.observations||[],def[5]);});
     });
   }
   if(["FEDFUNDS","CPIAUCSL","UNRATE"].indexOf(id)>=0){
     attempts.push(function(){
-      return fetchJson("https://www.macroradar.io/api/v1/series/"+id+"?limit=96")
+      return fetchJson("https://www.macroradar.io/api/v1/series/"+id+"?limit=132")
         .then(function(j){return fredPoints((j.data&&j.data.observations)||[],def[5]);});
     });
   }
   attempts.push(function(){
-    var csv="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+id+"&cosd="+(def[5]?"2020-01-01":"2021-01-01");
+    var csv="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+id+"&cosd="+(def[5]?"2015-01-01":"2016-01-01");
     return fetchText("https://api.allorigins.win/raw?url="+encodeURIComponent(csv)).then(fromCsv);
   });
   function tryNext(i){
@@ -399,8 +427,14 @@ function fetchFRED(){
   });
 }
 function fetchBTC(){
-  return fetchJson("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur&include_24hr_change=true")
-    .then(function(j){cache.btc={eur:j.bitcoin.eur,change24:j.bitcoin.eur_24h_change,ts:Date.now()};});
+  var live=fetchJson("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur&include_24hr_change=true")
+    .then(function(j){cache.btc=cache.btc||{};cache.btc.eur=j.bitcoin.eur;cache.btc.change24=j.bitcoin.eur_24h_change;cache.btc.ts=Date.now();});
+  var hist=fetchJson("https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=eur&days=365")
+    .then(function(j){
+      cache.btc=cache.btc||{};
+      cache.btc.points=(j.prices||[]).map(function(pr){return{p:new Date(pr[0]).toISOString().slice(0,10),v:pr[1]};});
+    }).catch(function(){});
+  return Promise.allSettled([live,hist]);
 }
 function fetchNews(){
   var feeds=[["NOS Economie","https://feeds.nos.nl/nosnieuwseconomie"],["NU.nl Economie","https://www.nu.nl/rss/Economie"]];
@@ -416,7 +450,9 @@ function fetchNews(){
 /* ---------- Renderen ---------- */
 function renderOverview(){
   var s=cache.series,btc=cache.btc;
-  var btcCard='<div class="kpi">'+infoBtn("btc")+'<div class="lbl">Bitcoin (live)</div><div class="val">'+(btc?fmtEur(btc.eur):"—")+'</div><div class="sub">'+(btc?('<span class="'+(btc.change24>=0?"up":"down")+'">'+(btc.change24>=0?"▲":"▼")+" "+fmtNum(Math.abs(btc.change24),1)+"%</span> laatste 24 uur"):"Nog geen koers")+"</div></div>";
+  var btcSeries=btc&&btc.points?ranged({label:"Bitcoin",points:btc.points}):null;
+  var btcChart=btcSeries&&btcSeries.points.length>=2?chartSvg([btcSeries],64):'<div class="empty">'+(rangeDays()>365?"BTC-historie gratis tot 1 jaar":"Nog geen BTC-historie")+"</div>";
+  var btcCard='<div class="kpi">'+infoBtn("btc")+'<div class="lbl">Bitcoin (live)</div><div class="val">'+(btc&&btc.eur?fmtEur(btc.eur):"—")+'</div><div class="sub">'+(btc&&btc.eur?('<span class="'+(btc.change24>=0?"up":"down")+'">'+(btc.change24>=0?"▲":"▼")+" "+fmtNum(Math.abs(btc.change24),1)+"%</span> laatste 24 uur"):"Nog geen koers")+"</div>"+btcChart+"</div>";
   document.getElementById("overview-grid").innerHTML=
     kpiCard(s.euRente||{label:"ECB-rente"},false,"euRente")+kpiCard(s.usRente||{label:"Fed-rente (VS)"},false,"usRente")+kpiCard(s.nlInflatie||{label:"Inflatie NL"},false,"nlInflatie")+kpiCard(s.usInflatie||{label:"Inflatie VS"},false,"usInflatie")+
     kpiCard(s.nlVertrouwen||{label:"Consumentenvertrouwen NL"},false,"nlVertrouwen")+btcCard+kpiCard(s.eurUsd||{label:"EUR/USD"},false,"eurUsd")+kpiCard(s.usSP500||{label:"S&P 500"},false,"usSP500");
@@ -432,12 +468,14 @@ function rebase(s){
   return{label:s.label+" (=100 aan start)",points:s.points.map(function(pt){return{p:pt.p,v:pt.v/base*100};})};
 }
 function compareCard(title,list,normalize,note,key){
-  var avail=list.filter(function(s){return s&&s.points&&s.points.length;});
-  var legend=list.map(function(s,i){
+  var origList=list;
+  list=list.map(function(s){return s?ranged(s):s;});
+  var avail=list.filter(function(s){return s&&s.points&&s.points.length>=2;});
+  var legend=origList.map(function(s,i){
     var l=lastPoint(s);
     return '<span><i style="background:'+COLORS[i]+'"></i>'+esc(s?s.label:"—")+(l?": <b>"+fmtNum(l.v,s.dec==null?1:s.dec)+(s.unit?" "+s.unit:"")+"</b> ("+periodLabel(l.p)+")":" (geen data)")+"</span>";
   }).join("");
-  return '<div class="card">'+infoBtn(key)+'<h2>'+esc(title)+'</h2><div class="chartbox">'+(avail.length?chartSvg(avail,170,normalize):'<div class="empty">Nog geen data — ververs de cijfers of vul je FRED-sleutel in bij VS.</div>')+'</div><div class="legend">'+legend+"</div>"+(note?'<p class="muted">'+esc(note)+"</p>":"")+"</div>";
+  return '<div class="card">'+infoBtn(key)+'<h2>'+esc(title)+'</h2><div class="chartbox">'+(avail.length?chartSvg(avail,170,normalize):'<div class="empty">Te weinig punten in dit tijdsbestek (macro-KPI\'s komen maandelijks uit) of nog geen data. Kies een langer tijdsbestek of ververs de cijfers.</div>')+'</div><div class="legend">'+legend+"</div>"+(note?'<p class="muted">'+esc(note)+"</p>":"")+"</div>";
 }
 function renderCompare(){
   var s=cache.series;
@@ -445,7 +483,7 @@ function renderCompare(){
     compareCard("Inflatie: NL vs eurozone vs VS",[s.nlInflatie,s.euInflatie,s.usInflatie],false,"Jaarverandering in %. De VS loopt vaak voor: daalt de Amerikaanse inflatie al, dan volgt Europa meestal later.","cmpInflatie")+
     compareCard("Beleidsrente: ECB vs Fed",[s.euRente,s.usRente],false,"De Fed beweegt meestal eerst; de ECB volgt met vertraging.","cmpRente")+
     compareCard("Consumentenvertrouwen: NL vs VS",[s.nlVertrouwen,s.usVertrouwen],true,"Let op: de schalen verschillen. Nederland is een saldo van -100 tot +100, de VS (Michigan) is een index rond 100. Daarom zijn beide lijnen op hun eigen schaal getekend; vergelijk de richting, niet de hoogte.","cmpVertrouwen")+
-    compareCard("Huizenprijzen: NL vs VS",[rebase(s.nlHuisIndex),rebase(s.usHuisIndex)],false,"Beide indexen omgerekend naar 100 aan het begin van de periode, zodat je de groei kunt vergelijken.","cmpHuizen");
+    compareCard("Huizenprijzen: NL vs VS",[rebase(ranged(s.nlHuisIndex)),rebase(ranged(s.usHuisIndex))],false,"Beide indexen omgerekend naar 100 aan het begin van de periode, zodat je de groei kunt vergelijken.","cmpHuizen");
 }
 function renderNews(){
   var el=document.getElementById("news-list");
@@ -465,7 +503,7 @@ function renderAll(){
 function refreshAll(manual){
   if(manual)toast("↻ Cijfers verversen…");
   return Promise.allSettled([fetchCBS(),fetchECB(),fetchFRED(),fetchBTC(),fetchNews(),refreshPrices(false)])
-    .then(function(){cache.ts=Date.now();store.set("finance-cache-v1",cache);renderAll();if(manual)toast("✅ Bijgewerkt");});
+    .then(function(){cache.ts=Date.now();store.set("finance-cache-v2",cache);renderAll();if(manual)toast("✅ Bijgewerkt");});
 }
 /* ---------- Posities ---------- */
 var COIN_IDS={BTC:"bitcoin",ETH:"ethereum",SOL:"solana",XRP:"ripple",ADA:"cardano",DOGE:"dogecoin",DOT:"polkadot",LINK:"chainlink",LTC:"litecoin",AVAX:"avalanche-2",MATIC:"matic-network",ATOM:"cosmos",NEAR:"near",UNI:"uniswap",XLM:"stellar"};
@@ -541,7 +579,7 @@ function saveKeys(){
   settings.fredKey=document.getElementById("fred-key").value.trim();
   settings.twelveKey=document.getElementById("twelve-key").value.trim();
   store.set("finance-settings-v1",settings);toast("🔑 Sleutel(s) opgeslagen");
-  fetchFRED().then(function(){cache.ts=Date.now();store.set("finance-cache-v1",cache);renderAll();});
+  fetchFRED().then(function(){cache.ts=Date.now();store.set("finance-cache-v2",cache);renderAll();});
   refreshPrices(false);
 }
 /* ---------- Tabs ---------- */
@@ -559,7 +597,7 @@ document.getElementById("tabbar").innerHTML=TABS.map(function(t){
 }).join("");
 document.getElementById("fred-key").value=settings.fredKey||"";
 document.getElementById("twelve-key").value=settings.twelveKey||"";
-renderAll();switchTab("overzicht");
+renderRangebar();renderAll();switchTab("overzicht");
 refreshAll(false);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshAll(false);});
 /* ---------- Dex easter egg (niet verbonden, puur voor de leuk) ---------- */
