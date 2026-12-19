@@ -65,6 +65,22 @@ nav button.active{color:var(--accent)}
 @keyframes dexWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
 .dex-bubble{position:absolute;right:2px;bottom:64px;width:min(245px,calc(100vw - 36px));background:#fff;color:#14202b;border-radius:16px;padding:11px 13px;font-size:14px;font-weight:600;line-height:1.4;box-shadow:0 10px 28px rgba(0,0,0,.4);opacity:0;transform:translateY(8px) scale(.96);transform-origin:bottom right;transition:.25s;pointer-events:none}
 .dex-bubble.show{opacity:1;transform:translateY(0) scale(1)}
+
+.kpi,.card{position:relative}
+.info-btn{position:absolute;top:6px;right:6px;width:32px;height:32px;min-width:32px;border-radius:50%;background:var(--card2);border:1px solid var(--border);color:var(--accent);font-size:17px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;z-index:2}
+.info-btn:active{background:#22345c}
+.kpi .lbl,.card h2{padding-right:34px}
+.modal-overlay{position:fixed;inset:0;background:rgba(4,8,16,.72);backdrop-filter:blur(3px);z-index:80;display:none;align-items:flex-end;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px 20px 0 0;width:100%;max-width:640px;max-height:82vh;overflow-y:auto;padding:20px 20px calc(20px + env(safe-area-inset-bottom));animation:fade .18s ease}
+@media(min-width:640px){.modal-overlay{align-items:center;padding:20px}.modal{border-radius:20px}}
+.modal h2{margin:0 40px 12px 0;font-size:19px}
+.modal h3{margin:16px 0 5px;font-size:13px;color:var(--accent);text-transform:uppercase;letter-spacing:.6px}
+.modal p{margin:0;font-size:15px;line-height:1.55;color:var(--text)}
+.modal .src{color:var(--muted);font-size:13px}
+.modal .disclaimer{margin-top:18px;color:var(--muted);font-size:12px;border-top:1px solid var(--border);padding-top:12px}
+.modal-close{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;background:var(--card2);border:1px solid var(--border);color:var(--text);font-size:17px;padding:0;line-height:1}
+.modal-wrap{position:relative}
 .dex-bubble::after{content:"";position:absolute;right:20px;bottom:-7px;width:14px;height:14px;background:#fff;transform:rotate(45deg);border-radius:2px}
 </style>
 </head>
@@ -132,6 +148,18 @@ nav button.active{color:var(--accent)}
 </section>
 </main>
 <nav id="tabbar"></nav>
+<div class="modal-overlay" id="info-overlay" onclick="if(event.target===this)closeInfo()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
+    <div class="modal-wrap">
+      <button class="modal-close" onclick="closeInfo()" aria-label="Sluiten">✕</button>
+      <h2 id="info-title"></h2>
+      <h3>Wat is dit?</h3><p id="info-what"></p>
+      <h3>Wat zegt het?</h3><p id="info-read"></p>
+      <h3>Bron</h3><p class="src" id="info-source"></p>
+      <p class="disclaimer">Dit is uitleg, geen financieel advies.</p>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
@@ -194,17 +222,62 @@ function chartSvg(seriesList,height,normalize){
     if(mn2<0&&mx2>0){var zy=H-pad-(0-mn2)/(mx2-mn2)*(H-2*pad);zero='<line x1="'+pad+'" x2="'+(W-pad)+'" y1="'+zy+'" y2="'+zy+'" stroke="#3a4763" stroke-dasharray="4 4"/>';}}
   return '<svg viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" role="img">'+zero+paths+"</svg>";
 }
-function kpiCard(s,big){
-  if(!s||!lastPoint(s))return '<div class="kpi"><div class="lbl">'+esc(s?s.label:"")+'</div><div class="val">—</div><div class="sub">Laden… of tik op Ververs cijfers</div></div>';
+
+/* ---------- Uitleg per KPI (info-icoontjes) ---------- */
+var INFO={
+euRente:{t:"ECB-rente",w:"De rente die de Europese Centrale Bank (ECB) rekent aan banken. Dit is de belangrijkste knop waarmee de ECB de economie van de eurozone bijstuurt.",r:"Rente omhoog = lenen wordt duurder (ook hypotheken), sparen levert meer op en aandelen en huizen krijgen vaak tegenwind. Rente omlaag = lenen goedkoper, sparen minder interessant, vaak een duwtje voor aandelen en huizen. De ECB verhoogt de rente meestal als de inflatie te hoog is, en verlaagt hem als de economie afkoelt.",s:"Bron: ECB. Besluiten vallen ongeveer elke 6 weken; het cijfer in de app is de deposit facility rate."},
+usRente:{t:"Fed-rente (VS)",w:"De rente van de Amerikaanse centrale bank, de Federal Reserve (Fed). Wereldwijd de meest gevolgde rente, omdat de dollar en de Amerikaanse economie zo groot zijn.",r:"De Fed beweegt vaak als eerste; de ECB volgt meestal later. Rente omhoog = lenen duurder en vaak druk op aandelen en crypto. Rente omlaag = geld wordt goedkoper, wat markten meestal prettig vinden. Let vooral op de richting: stijgt of daalt hij, en hoe snel?",s:"Bron: FRED (Federal Reserve Bank of St. Louis), maandelijks gemiddelde van de federal funds rate."},
+nlInflatie:{t:"Inflatie Nederland",w:"Hoeveel duurder het leven in Nederland is geworden vergeleken met een jaar geleden: boodschappen, energie, huur, alles bij elkaar (CPI).",r:"2% is het doel van de ECB. Boven de 2% wordt je geld sneller minder waard en houdt de ECB de rente eerder hoog. Onder de 2% is er ruimte voor renteverlagingen. Bij 0% of lager (deflatie) stellen mensen aankopen uit, wat slecht is voor de economie.",s:"Bron: CBS, maandelijks. Het cijfer is de jaarverandering."},
+usInflatie:{t:"Inflatie VS",w:"Hoeveel duurder het leven in de Verenigde Staten is geworden vergeleken met een jaar geleden (CPI).",r:"Ook hier is rond de 2% het doel van de Fed. De Amerikaanse inflatie loopt vaak voor op Europa: daalt hij daar al, dan volgt de eurozone meestal een paar maanden later. Hoge inflatie = Fed houdt rente hoog; dalende inflatie = kans op renteverlagingen.",s:"Bron: FRED (Amerikaans bureau voor arbeidsstatistiek), maandelijks, jaarverandering."},
+euInflatie:{t:"Inflatie eurozone",w:"De gemiddelde prijsstijging in alle landen met de euro, vergeleken met een jaar geleden (HICP). Dit is het cijfer waar de ECB het meest naar kijkt.",r:"Het ECB-doel is 2%. Zit de inflatie daarboven, dan wil de ECB afkoelen met een hogere rente. Zakt hij richting 2% of eronder, dan kan de rente omlaag. Let op de trend over meerdere maanden, niet op één maand.",s:"Bron: ECB/Eurostat, maandelijks, jaarverandering."},
+nlVertrouwen:{t:"Consumentenvertrouwen NL",w:"Hoe positief of negatief Nederlandse consumenten zijn over de economie en hun eigen portemonnee. Het CBS vraagt het elke maand aan duizenden mensen.",r:"Het cijfer loopt van -100 tot +100. Onder 0 = meer pessimisten dan optimisten; boven 0 = meer optimisten. Stijgt het vertrouwen, dan geven mensen meestal makkelijker geld uit. Let op: in Nederland staat het cijfer bijna altijd onder 0, dus kijk vooral naar de richting.",s:"Bron: CBS, maandelijks."},
+nlKlimaat:{t:"Economisch klimaat NL",w:"Het deel van het consumentenvertrouwen dat gaat over de economie als geheel: vinden mensen dat het goed of slecht gaat met Nederland?",r:"Van -100 tot +100; onder 0 overheerst het pessimisme over de economie. Dit deel beweegt vaak het eerst bij goed of slecht nieuws, nog vóór mensen hun eigen uitgaven aanpassen.",s:"Bron: CBS, maandelijks."},
+nlKoop:{t:"Koopbereidheid NL",w:"Het deel van het consumentenvertrouwen dat gaat over de eigen portemonnee: vinden mensen het een goede tijd voor grote aankopen, zoals een auto of meubels?",r:"Van -100 tot +100; onder 0 houden mensen de hand op de knip. Stijgende koopbereidheid is goed nieuws voor winkels en de huizenmarkt, dalende juist niet.",s:"Bron: CBS, maandelijks."},
+nlHuisIndex:{t:"Huizenprijsindex NL",w:"Hoe de prijzen van bestaande koopwoningen in Nederland zich ontwikkelen. 2020 is het ijkpunt: toen was de index 100.",r:"Staat de index op 150, dan zijn huizen gemiddeld 50% duurder dan in 2020. Stijgende index = huizen worden duurder, vaak door lage rente en weinig aanbod. Dalende index komt meestal door hogere hypotheekrente. Kijk naar de helling van de lijn: versnelt of vertraagt de stijging?",s:"Bron: CBS en Kadaster, maandelijks."},
+nlHuisPrijs:{t:"Gemiddelde verkoopprijs NL",w:"De gemiddelde prijs waarvoor bestaande koopwoningen in Nederland in die maand zijn verkocht.",r:"Let op: dit gemiddelde springt heen en weer, omdat er de ene maand meer dure huizen worden verkocht dan de andere. Voor de echte prijsontwikkeling is de huizenprijsindex betrouwbaarder. Dit cijfer geeft vooral een gevoel bij het prijsniveau.",s:"Bron: CBS en Kadaster, maandelijks."},
+nlHuisAantal:{t:"Verkochte woningen NL",w:"Hoeveel bestaande koopwoningen er in die maand in Nederland zijn verkocht.",r:"Meer verkopen = een actieve markt, vaak als de rente daalt of het vertrouwen stijgt. Minder verkopen kan betekenen dat kopers afwachten, bijvoorbeeld bij hoge rente. Het aantal wisselt sterk per seizoen, dus vergelijk vooral met dezelfde maand een jaar eerder.",s:"Bron: CBS en Kadaster, maandelijks."},
+nlWerkloos:{t:"Werkloosheid NL",w:"Het percentage van de beroepsbevolking (15-75 jaar) dat geen werk heeft maar wel actief zoekt.",r:"Laag (rond 3-4%) = krappe arbeidsmarkt: werkgevers vechten om personeel en lonen stijgen sneller. Stijgende werkloosheid is vaak het eerste teken dat de economie afkoelt. Het cijfer beweegt langzaam; een trend over maanden zegt meer dan één maand.",s:"Bron: CBS, maandelijks, seizoengecorrigeerd."},
+usWerkloos:{t:"Werkloosheid VS",w:"Het percentage Amerikanen zonder werk dat actief een baan zoekt. Een van de cijfers waar de Fed het scherpst op let.",r:"Laag = sterke economie, maar ook kans dat de Fed de rente hoog houdt. Stijgt de werkloosheid snel, dan is dat historisch vaak een voorbode van een recessie en renteverlagingen. Amerika loopt hierin vaak voor op Europa.",s:"Bron: FRED, maandelijks."},
+usVertrouwen:{t:"Consumentenvertrouwen VS (Michigan)",w:"Hoe positief Amerikaanse consumenten zijn over de economie en hun eigen financiën, gemeten door de Universiteit van Michigan.",r:"Dit is een index, geen saldo: rond de 100 is historisch normaal. Hoger = optimistischer, lager = somberder. Amerikanen geven veel uit, dus dalend vertrouwen kan de economie en beurzen raken. Vergelijk de richting met Nederland, niet de hoogte: de schalen verschillen.",s:"Bron: FRED (University of Michigan), maandelijks."},
+usHuisIndex:{t:"Huizenprijsindex VS (Case-Shiller)",w:"Hoe de huizenprijzen in de grote Amerikaanse steden zich ontwikkelen, gemeten met de bekende Case-Shiller-index.",r:"Stijgende lijn = Amerikaanse huizen worden duurder. De Amerikaanse huizenmarkt reageert snel op de hypotheekrente en loopt vaak voor op Europa. Let op vertraging of versnelling in de lijn.",s:"Bron: FRED (S&P/Case-Shiller), maandelijks, met ongeveer twee maanden vertraging."},
+usSP500:{t:"S&P 500",w:"De 500 grootste beursgenoteerde bedrijven van de VS in één index. Wereldwijd de bekendste graadmeter van de aandelenmarkt.",r:"Stijgt de S&P 500, dan doen grote Amerikaanse bedrijven het gemiddeld goed. Het cijfer zegt niets over één bedrijf, maar wel over het sentiment: rente omlaag en sterke winsten duwen hem meestal omhoog, recessievrees omlaag. Dagbewegingen zijn ruis; de trend over maanden telt.",s:"Bron: FRED, dagelijks (in de app als maandstand)."},
+usNasdaq:{t:"Nasdaq Composite",w:"Een Amerikaanse beursindex met veel technologiebedrijven, zoals Apple, Microsoft en Nvidia. Gevoeliger voor rente en groeiverwachtingen dan de S&P 500.",r:"Stijgt de Nasdaq hard, dan zijn beleggers optimistisch over tech en groei. Bij rentestijgingen daalt hij vaak harder dan de S&P 500, omdat toekomstige winsten dan minder waard worden. Vergelijk de twee om te zien of tech voor- of achterloopt.",s:"Bron: FRED, dagelijks (in de app als maandstand)."},
+eurUsd:{t:"EUR/USD",w:"Hoeveel dollar je krijgt voor 1 euro. Bij 1,10 is één euro 1,10 dollar waard.",r:"Stijgt EUR/USD, dan wordt de euro sterker: Amerikaanse producten en vakanties worden goedkoper, maar Europese export wordt duurder. Daalt hij, dan is het andersom. De koers beweegt vooral door het renteverschil tussen de Fed en de ECB.",s:"Bron: ECB, dagelijkse referentiekoers (geen handelskoers)."},
+btc:{t:"Bitcoin (live)",w:"De actuele prijs van één bitcoin in euro's, plus de verandering in de laatste 24 uur.",r:"Bitcoin beweegt veel heftiger dan aandelen: 5% op een dag is normaal. Hij volgt vaak het risicosentiment: als beleggers optimistisch zijn en de rente daalt, stijgt hij meestal mee, en andersom. Kijk naar de trend over weken, niet naar één dag.",s:"Bron: CoinGecko, live (ververst bij het openen en met de ververs-knop)."},
+cmpInflatie:{t:"Vergelijking: inflatie",w:"De inflatie (prijsstijging per jaar) van Nederland, de eurozone en de VS in één grafiek.",r:"Alle drie hebben hetzelfde doel: rond de 2%. De VS loopt vaak voor: daalt de Amerikaanse lijn al terwijl Europa nog hoog staat, dan volgt Europa meestal later. Wie het eerst bij 2% is, kan het eerst de rente verlagen.",s:"Bronnen: CBS, ECB/Eurostat en FRED, maandelijks."},
+cmpRente:{t:"Vergelijking: beleidsrente",w:"De rente van de ECB (eurozone) en de Fed (VS) naast elkaar.",r:"De Fed beweegt meestal eerst en de ECB volgt met vertraging. Een groot verschil tussen beide beïnvloedt ook de EUR/USD-koers: hogere rente in de VS trekt geld naar de dollar. Let op wie als eerste draait van verhogen naar verlagen, of andersom.",s:"Bronnen: ECB en FRED."},
+cmpVertrouwen:{t:"Vergelijking: consumentenvertrouwen",w:"Hoe positief consumenten in Nederland en de VS zijn, in één grafiek.",r:"Let op: de schalen verschillen. Nederland is een saldo van -100 tot +100 (onder 0 = meer pessimisten), de VS is een index rond 100. Daarom heeft elke lijn zijn eigen schaal: vergelijk alleen de richting. Gaan beide omhoog, dan verbetert het sentiment aan beide kanten van de oceaan.",s:"Bronnen: CBS en FRED (Michigan), maandelijks."},
+cmpHuizen:{t:"Vergelijking: huizenprijzen",w:"De groei van de huizenprijzen in Nederland en de VS, beide omgerekend naar 100 aan het begin van de periode.",r:"Zo vergelijk je de groei, niet het prijsniveau: staat een lijn op 130, dan zijn de huizen daar 30% duurder geworden sinds de start. De steilste lijn groeit het hardst. De Amerikaanse markt reageert vaak eerder op rentewijzigingen dan de Nederlandse.",s:"Bronnen: CBS/Kadaster en FRED (Case-Shiller), maandelijks."}
+};
+function infoBtn(key){
+  if(!key||!INFO[key])return "";
+  return '<button class="info-btn" type="button" aria-label="Uitleg" onclick="openInfo(\''+key+'\')">ⓘ</button>';
+}
+function openInfo(key){
+  var i=INFO[key];if(!i)return;
+  document.getElementById("info-title").textContent=i.t;
+  document.getElementById("info-what").textContent=i.w;
+  document.getElementById("info-read").textContent=i.r;
+  document.getElementById("info-source").textContent=i.s;
+  document.getElementById("info-overlay").classList.add("show");
+  document.body.style.overflow="hidden";
+}
+function closeInfo(){
+  document.getElementById("info-overlay").classList.remove("show");
+  document.body.style.overflow="";
+}
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeInfo();});
+function kpiCard(s,big,key){
+  if(!s||!lastPoint(s))return '<div class="kpi">'+infoBtn(key)+'<div class="lbl">'+esc(s?s.label:"")+'</div><div class="val">—</div><div class="sub">Laden… of tik op Ververs cijfers</div></div>';
   var l=lastPoint(s),p=prevPoint(s),dec=s.dec==null?1:s.dec;
   var val=s.fmt==="eur"?fmtEur(l.v):fmtNum(l.v,dec)+(s.unit?" "+s.unit:"");
-  return '<div class="kpi"><div class="lbl">'+esc(s.label)+'</div><div class="val">'+val+'</div><div class="sub">'+periodLabel(l.p)+" · "+arrowHtml(s)+(p?" (was "+(s.fmt==="eur"?fmtEur(p.v):fmtNum(p.v,dec))+")":"")+"</div>"+chartSvg([s],big?110:64)+"</div>";
+  return '<div class="kpi">'+infoBtn(key)+'<div class="lbl">'+esc(s.label)+'</div><div class="val">'+val+'</div><div class="sub">'+periodLabel(l.p)+" · "+arrowHtml(s)+(p?" (was "+(s.fmt==="eur"?fmtEur(p.v):fmtNum(p.v,dec))+")":"")+"</div>"+chartSvg([s],big?110:64)+"</div>";
 }
-function detailCard(s){
-  if(!s||!lastPoint(s))return '<div class="card"><h2>'+esc(s?s.label:"")+'</h2><p class="muted">Nog geen data opgehaald.</p></div>';
+function detailCard(s,key){
+  if(!s||!lastPoint(s))return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s?s.label:"")+'</h2><p class="muted">Nog geen data opgehaald.</p></div>';
   var l=lastPoint(s),dec=s.dec==null?1:s.dec;
   var val=s.fmt==="eur"?fmtEur(l.v):fmtNum(l.v,dec)+(s.unit?" "+s.unit:"");
-  return '<div class="card"><h2>'+esc(s.label)+'</h2><div style="font-size:28px;font-weight:800">'+val+' <span style="font-size:14px">'+arrowHtml(s)+'</span></div><p class="muted">Laatste meting: '+periodLabel(l.p)+(s.note?" · "+esc(s.note):"")+'</p><div class="chartbox">'+chartSvg([s],150)+'</div><p class="muted">Bron: '+esc(s.source||"")+" · laatste 5 jaar</p></div>";
+  return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s.label)+'</h2><div style="font-size:28px;font-weight:800">'+val+' <span style="font-size:14px">'+arrowHtml(s)+'</span></div><p class="muted">Laatste meting: '+periodLabel(l.p)+(s.note?" · "+esc(s.note):"")+'</p><div class="chartbox">'+chartSvg([s],150)+'</div><p class="muted">Bron: '+esc(s.source||"")+" · laatste 5 jaar</p></div>";
 }
 /* ---------- Data ophalen ---------- */
 function fetchJson(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
@@ -343,36 +416,36 @@ function fetchNews(){
 /* ---------- Renderen ---------- */
 function renderOverview(){
   var s=cache.series,btc=cache.btc;
-  var btcCard='<div class="kpi"><div class="lbl">Bitcoin (live)</div><div class="val">'+(btc?fmtEur(btc.eur):"—")+'</div><div class="sub">'+(btc?('<span class="'+(btc.change24>=0?"up":"down")+'">'+(btc.change24>=0?"▲":"▼")+" "+fmtNum(Math.abs(btc.change24),1)+"%</span> laatste 24 uur"):"Nog geen koers")+"</div></div>";
+  var btcCard='<div class="kpi">'+infoBtn("btc")+'<div class="lbl">Bitcoin (live)</div><div class="val">'+(btc?fmtEur(btc.eur):"—")+'</div><div class="sub">'+(btc?('<span class="'+(btc.change24>=0?"up":"down")+'">'+(btc.change24>=0?"▲":"▼")+" "+fmtNum(Math.abs(btc.change24),1)+"%</span> laatste 24 uur"):"Nog geen koers")+"</div></div>";
   document.getElementById("overview-grid").innerHTML=
-    kpiCard(s.euRente||{label:"ECB-rente"})+kpiCard(s.usRente||{label:"Fed-rente (VS)"})+kpiCard(s.nlInflatie||{label:"Inflatie NL"})+kpiCard(s.usInflatie||{label:"Inflatie VS"})+
-    kpiCard(s.nlVertrouwen||{label:"Consumentenvertrouwen NL"})+btcCard+kpiCard(s.eurUsd||{label:"EUR/USD"})+kpiCard(s.usSP500||{label:"S&P 500"});
+    kpiCard(s.euRente||{label:"ECB-rente"},false,"euRente")+kpiCard(s.usRente||{label:"Fed-rente (VS)"},false,"usRente")+kpiCard(s.nlInflatie||{label:"Inflatie NL"},false,"nlInflatie")+kpiCard(s.usInflatie||{label:"Inflatie VS"},false,"usInflatie")+
+    kpiCard(s.nlVertrouwen||{label:"Consumentenvertrouwen NL"},false,"nlVertrouwen")+btcCard+kpiCard(s.eurUsd||{label:"EUR/USD"},false,"eurUsd")+kpiCard(s.usSP500||{label:"S&P 500"},false,"usSP500");
   var note=document.getElementById("cache-note");
   note.innerHTML=cache.ts?'<p class="muted">Laatst bijgewerkt op '+new Date(cache.ts).toLocaleString("nl-NL")+". Macrocijfers komen maandelijks uit; koersen zijn live.</p>":"";
 }
 function renderRegion(elId,keys){
-  document.getElementById(elId).innerHTML=keys.map(function(k){return detailCard(cache.series[k]);}).join("");
+  document.getElementById(elId).innerHTML=keys.map(function(k){return detailCard(cache.series[k],k);}).join("");
 }
 function rebase(s){
   if(!s||!s.points||!s.points.length)return s;
   var base=s.points[0].v;
   return{label:s.label+" (=100 aan start)",points:s.points.map(function(pt){return{p:pt.p,v:pt.v/base*100};})};
 }
-function compareCard(title,list,normalize,note){
+function compareCard(title,list,normalize,note,key){
   var avail=list.filter(function(s){return s&&s.points&&s.points.length;});
   var legend=list.map(function(s,i){
     var l=lastPoint(s);
     return '<span><i style="background:'+COLORS[i]+'"></i>'+esc(s?s.label:"—")+(l?": <b>"+fmtNum(l.v,s.dec==null?1:s.dec)+(s.unit?" "+s.unit:"")+"</b> ("+periodLabel(l.p)+")":" (geen data)")+"</span>";
   }).join("");
-  return '<div class="card"><h2>'+esc(title)+'</h2><div class="chartbox">'+(avail.length?chartSvg(avail,170,normalize):'<div class="empty">Nog geen data — ververs de cijfers of vul je FRED-sleutel in bij VS.</div>')+'</div><div class="legend">'+legend+"</div>"+(note?'<p class="muted">'+esc(note)+"</p>":"")+"</div>";
+  return '<div class="card">'+infoBtn(key)+'<h2>'+esc(title)+'</h2><div class="chartbox">'+(avail.length?chartSvg(avail,170,normalize):'<div class="empty">Nog geen data — ververs de cijfers of vul je FRED-sleutel in bij VS.</div>')+'</div><div class="legend">'+legend+"</div>"+(note?'<p class="muted">'+esc(note)+"</p>":"")+"</div>";
 }
 function renderCompare(){
   var s=cache.series;
   document.getElementById("compare-list").innerHTML=
-    compareCard("Inflatie: NL vs eurozone vs VS",[s.nlInflatie,s.euInflatie,s.usInflatie],false,"Jaarverandering in %. De VS loopt vaak voor: daalt de Amerikaanse inflatie al, dan volgt Europa meestal later.")+
-    compareCard("Beleidsrente: ECB vs Fed",[s.euRente,s.usRente],false,"De Fed beweegt meestal eerst; de ECB volgt met vertraging.")+
-    compareCard("Consumentenvertrouwen: NL vs VS",[s.nlVertrouwen,s.usVertrouwen],true,"Let op: de schalen verschillen. Nederland is een saldo van -100 tot +100, de VS (Michigan) is een index rond 100. Daarom zijn beide lijnen op hun eigen schaal getekend; vergelijk de richting, niet de hoogte.")+
-    compareCard("Huizenprijzen: NL vs VS",[rebase(s.nlHuisIndex),rebase(s.usHuisIndex)],false,"Beide indexen omgerekend naar 100 aan het begin van de periode, zodat je de groei kunt vergelijken.");
+    compareCard("Inflatie: NL vs eurozone vs VS",[s.nlInflatie,s.euInflatie,s.usInflatie],false,"Jaarverandering in %. De VS loopt vaak voor: daalt de Amerikaanse inflatie al, dan volgt Europa meestal later.","cmpInflatie")+
+    compareCard("Beleidsrente: ECB vs Fed",[s.euRente,s.usRente],false,"De Fed beweegt meestal eerst; de ECB volgt met vertraging.","cmpRente")+
+    compareCard("Consumentenvertrouwen: NL vs VS",[s.nlVertrouwen,s.usVertrouwen],true,"Let op: de schalen verschillen. Nederland is een saldo van -100 tot +100, de VS (Michigan) is een index rond 100. Daarom zijn beide lijnen op hun eigen schaal getekend; vergelijk de richting, niet de hoogte.","cmpVertrouwen")+
+    compareCard("Huizenprijzen: NL vs VS",[rebase(s.nlHuisIndex),rebase(s.usHuisIndex)],false,"Beide indexen omgerekend naar 100 aan het begin van de periode, zodat je de groei kunt vergelijken.","cmpHuizen");
 }
 function renderNews(){
   var el=document.getElementById("news-list");
