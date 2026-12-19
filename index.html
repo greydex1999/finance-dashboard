@@ -280,8 +280,8 @@ function detailCard(s,key){
   return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s.label)+'</h2><div style="font-size:28px;font-weight:800">'+val+' <span style="font-size:14px">'+arrowHtml(s)+'</span></div><p class="muted">Laatste meting: '+periodLabel(l.p)+(s.note?" · "+esc(s.note):"")+'</p><div class="chartbox">'+chartSvg([s],150)+'</div><p class="muted">Bron: '+esc(s.source||"")+" · laatste 5 jaar</p></div>";
 }
 /* ---------- Data ophalen ---------- */
-function fetchJson(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
-function fetchText(url){return fetch(url).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();});}
+function fetchJson(url){return fetch(url,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
+function fetchText(url){return fetch(url,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text();});}
 function cbsUrl(table,filter){
   return "https://opendata.cbs.nl/ODataApi/odata/"+table+"/TypedDataSet?$format=json&$filter="+encodeURIComponent(filter);
 }
@@ -561,6 +561,7 @@ document.getElementById("fred-key").value=settings.fredKey||"";
 document.getElementById("twelve-key").value=settings.twelveKey||"";
 renderAll();switchTab("overzicht");
 refreshAll(false);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshAll(false);});
 /* ---------- Dex easter egg (niet verbonden, puur voor de leuk) ---------- */
 var DEX_QUOTES={
   general:["Dex tot je dienst. De markten slapen nooit, ik ook niet.","Mijn circuits ruiken een trend.","Cijfers liegen niet, mensen soms wel. Ik hou het bij cijfers.","Charisma aan, grafieken open.","Kalm blijven en naar de data kijken."],
