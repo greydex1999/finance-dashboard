@@ -84,8 +84,8 @@ nav button.active{color:var(--accent)}
 <section class="tab" id="tab-eurozone"><div id="eu-list"></div></section>
 <section class="tab" id="tab-vs">
   <div class="card">
-    <h2>🔑 FRED API-sleutel</h2>
-    <p class="muted">Amerikaanse cijfers komen van FRED (Federal Reserve). Daarvoor heb je een gratis sleutel nodig: maak een account op <a href="https://fred.stlouisfed.org/docs/api/api_key.html" target="_blank" rel="noopener">fred.stlouisfed.org/docs/api/api_key.html</a>, vraag een sleutel aan en plak hem hier. Hij blijft alleen op je telefoon staan.</p>
+    <h2>🔑 FRED API-sleutel (optioneel)</h2>
+    <p class="muted">De belangrijkste Amerikaanse cijfers — Fed-rente, inflatie en werkloosheid — laden automatisch, zonder sleutel (FRED-data via <a href="https://www.macroradar.io" target="_blank" rel="noopener">MacroRadar</a>). Voor de extra reeksen (consumentenvertrouwen, huizenprijzen, S&amp;P 500 en Nasdaq) kun je een gratis FRED-sleutel aanvragen op <a href="https://fred.stlouisfed.org/docs/api/api_key.html" target="_blank" rel="noopener">fred.stlouisfed.org/docs/api/api_key.html</a> en hem hier plakken. Hij blijft alleen op je telefoon staan.</p>
     <label for="fred-key">FRED API-sleutel</label>
     <input type="password" id="fred-key" placeholder="Plak hier je sleutel" autocomplete="off">
     <button class="btn btn-green" onclick="saveKeys()">Sleutel opslaan en ophalen</button>
@@ -195,7 +195,7 @@ function chartSvg(seriesList,height,normalize){
   return '<svg viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" role="img">'+zero+paths+"</svg>";
 }
 function kpiCard(s,big){
-  if(!s||!lastPoint(s))return '<div class="kpi"><div class="lbl">'+esc(s?s.label:"")+'</div><div class="val">—</div><div class="sub">Nog geen data</div></div>';
+  if(!s||!lastPoint(s))return '<div class="kpi"><div class="lbl">'+esc(s?s.label:"")+'</div><div class="val">—</div><div class="sub">Laden… of tik op Ververs cijfers</div></div>';
   var l=lastPoint(s),p=prevPoint(s),dec=s.dec==null?1:s.dec;
   var val=s.fmt==="eur"?fmtEur(l.v):fmtNum(l.v,dec)+(s.unit?" "+s.unit:"");
   return '<div class="kpi"><div class="lbl">'+esc(s.label)+'</div><div class="val">'+val+'</div><div class="sub">'+periodLabel(l.p)+" · "+arrowHtml(s)+(p?" (was "+(s.fmt==="eur"?fmtEur(p.v):fmtNum(p.v,dec))+")":"")+"</div>"+chartSvg([s],big?110:64)+"</div>";
@@ -298,6 +298,12 @@ function fetchFredOne(def){
         .then(function(j){return fredPoints(j.observations||[],def[5]);});
     });
   }
+  if(["FEDFUNDS","CPIAUCSL","UNRATE"].indexOf(id)>=0){
+    attempts.push(function(){
+      return fetchJson("https://www.macroradar.io/api/v1/series/"+id+"?limit=96")
+        .then(function(j){return fredPoints((j.data&&j.data.observations)||[],def[5]);});
+    });
+  }
   attempts.push(function(){
     var csv="https://fred.stlouisfed.org/graph/fredgraph.csv?id="+id+"&cosd="+(def[5]?"2020-01-01":"2021-01-01");
     return fetchText("https://api.allorigins.win/raw?url="+encodeURIComponent(csv)).then(fromCsv);
@@ -315,8 +321,8 @@ function fetchFRED(){
   return Promise.allSettled(FRED_SERIES.map(fetchFredOne)).then(function(res){
     var ok=res.filter(function(r){return r.status==="fulfilled";}).length;
     var el=document.getElementById("fred-status");
-    if(el)el.textContent=ok?("✅ "+ok+" van "+FRED_SERIES.length+" Amerikaanse reeksen opgehaald."):
-      "⚠️ Amerikaanse cijfers konden niet worden opgehaald. FRED blokkeert directe browser-aanroepen vaak (CORS); controleer je sleutel en probeer het later opnieuw met de ververs-knop.";
+    if(el)el.textContent=ok?("✅ "+ok+" van "+FRED_SERIES.length+" Amerikaanse reeksen opgehaald."+(settings.fredKey?"":" De kerncijfers werken zonder sleutel; de extra reeksen vragen om een FRED-sleutel.")):
+      "⚠️ Amerikaanse cijfers konden niet worden opgehaald. Probeer het later opnieuw met de ververs-knop.";
   });
 }
 function fetchBTC(){
@@ -339,8 +345,8 @@ function renderOverview(){
   var s=cache.series,btc=cache.btc;
   var btcCard='<div class="kpi"><div class="lbl">Bitcoin (live)</div><div class="val">'+(btc?fmtEur(btc.eur):"—")+'</div><div class="sub">'+(btc?('<span class="'+(btc.change24>=0?"up":"down")+'">'+(btc.change24>=0?"▲":"▼")+" "+fmtNum(Math.abs(btc.change24),1)+"%</span> laatste 24 uur"):"Nog geen koers")+"</div></div>";
   document.getElementById("overview-grid").innerHTML=
-    kpiCard(s.euRente)+kpiCard(s.usRente)+kpiCard(s.nlInflatie)+kpiCard(s.usInflatie)+
-    kpiCard(s.nlVertrouwen)+btcCard+kpiCard(s.eurUsd)+kpiCard(s.usSP500);
+    kpiCard(s.euRente||{label:"ECB-rente"})+kpiCard(s.usRente||{label:"Fed-rente (VS)"})+kpiCard(s.nlInflatie||{label:"Inflatie NL"})+kpiCard(s.usInflatie||{label:"Inflatie VS"})+
+    kpiCard(s.nlVertrouwen||{label:"Consumentenvertrouwen NL"})+btcCard+kpiCard(s.eurUsd||{label:"EUR/USD"})+kpiCard(s.usSP500||{label:"S&P 500"});
   var note=document.getElementById("cache-note");
   note.innerHTML=cache.ts?'<p class="muted">Laatst bijgewerkt op '+new Date(cache.ts).toLocaleString("nl-NL")+". Macrocijfers komen maandelijks uit; koersen zijn live.</p>":"";
 }
