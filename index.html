@@ -158,7 +158,28 @@ nav{box-shadow:0 20px 48px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08)}
 nav .pill{background:linear-gradient(160deg,rgba(246,226,122,.24),rgba(212,175,55,.12));box-shadow:0 0 18px rgba(212,175,55,.22),inset 0 1px 0 rgba(255,243,196,.35)}
 .rangebar{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.5s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
+/* ===== Gedeeld element morph: info-paneel groeit uit de KPI-kaart ===== */
+.modal-overlay{align-items:center;padding:18px;background:rgba(3,4,7,.55);opacity:0;transition:opacity .45s var(--ease)}
+.modal-overlay.show{opacity:1}
+.modal{border-radius:28px;max-width:560px;max-height:86vh;padding:26px 24px calc(24px + env(safe-area-inset-bottom));animation:none;border:1px solid rgba(212,175,55,.42);background:linear-gradient(165deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 42%,rgba(0,0,0,.22)),linear-gradient(165deg,var(--card3),var(--card) 68%);box-shadow:0 32px 80px rgba(0,0,0,.65),0 0 48px rgba(212,175,55,.16),inset 0 1px 0 rgba(255,243,196,.22);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);transition:opacity .3s var(--ease)}
+.modal.pre-morph{visibility:hidden}
+.modal.fading{opacity:0}
+.modal h2{font-size:22px;letter-spacing:-.4px;margin-bottom:2px}
+.info-value{font-size:42px;font-weight:800;letter-spacing:-1.6px;line-height:1.05;margin:4px 0 6px;font-variant-numeric:tabular-nums;background:linear-gradient(100deg,#a8842a,#f6e27a 40%,#fff8d6 52%,#d4af37 68%,#a8842a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.info-value:empty{display:none}
+.modal .morph-sec{opacity:0;transform:translateY(14px);filter:blur(4px)}
+.modal.landed .morph-sec{animation:morphSecIn .55s var(--ease) both}
+.modal.landed .morph-sec:nth-of-type(1){animation-delay:.02s}
+.modal.landed .morph-sec:nth-of-type(2){animation-delay:.1s}
+.modal.landed .morph-sec:nth-of-type(3){animation-delay:.18s}
+.modal.landed .morph-sec:nth-of-type(4){animation-delay:.26s}
+@keyframes morphSecIn{from{opacity:0;transform:translateY(14px);filter:blur(4px)}to{opacity:1;transform:none;filter:blur(0)}}
+.morph-shell{position:fixed;z-index:90;pointer-events:none;border:1px solid rgba(212,175,55,.5);background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 42%,rgba(0,0,0,.22)),linear-gradient(165deg,var(--card3),var(--card) 68%);box-shadow:0 32px 80px rgba(0,0,0,.65),0 0 48px rgba(212,175,55,.22),inset 0 1px 0 rgba(255,243,196,.28);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);will-change:top,left,width,height}
+.morph-fly{position:fixed;z-index:91;pointer-events:none;transform-origin:top left;white-space:nowrap;will-change:transform,opacity}
+.morph-fly-title{font-weight:800;letter-spacing:-.4px;color:var(--text)}
+.morph-fly-val{font-weight:800;letter-spacing:-1.6px;font-variant-numeric:tabular-nums;background:linear-gradient(100deg,#a8842a,#f6e27a 40%,#fff8d6 52%,#d4af37 68%,#a8842a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.morph-source{opacity:.3!important;transition:opacity .3s var(--ease)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}.modal .morph-sec{opacity:1;transform:none;filter:none}}
 </style>
 </head>
 <body>
@@ -172,7 +193,7 @@ nav .pill{background:linear-gradient(160deg,rgba(246,226,122,.24),rgba(212,175,5
 <section class="tab active" id="tab-overzicht">
   <div id="cache-note"></div>
   <div class="grid" id="overview-grid"><div class="empty">Cijfers laden…</div></div>
-  <p class="version">Versie 2 · 30 december 2026</p>
+  <p class="version">Versie 3 · 30 december 2026</p>
   <button class="btn" onclick="refreshAll(true)">↻ Ververs cijfers</button>
   <p class="muted" style="margin-top:14px">Cijfers van CBS, ECB, FRED en CoinGecko. Geen financieel advies.</p>
 </section>
@@ -231,12 +252,13 @@ nav .pill{background:linear-gradient(160deg,rgba(246,226,122,.24),rgba(212,175,5
 <div class="modal-overlay" id="info-overlay" onclick="if(event.target===this)closeInfo()">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
     <div class="modal-wrap">
-      <button class="modal-close" onclick="closeInfo()" aria-label="Sluiten">✕</button>
+      <button class="modal-close" id="info-close" onclick="closeInfo()" aria-label="Sluiten">✕</button>
       <h2 id="info-title"></h2>
-      <h3>Wat is dit?</h3><p id="info-what"></p>
-      <h3>Wat zegt het?</h3><p id="info-read"></p>
-      <h3>Bron</h3><p class="src" id="info-source"></p>
-      <p class="disclaimer">Dit is uitleg, geen financieel advies.</p>
+      <div class="info-value" id="info-value"></div>
+      <div class="morph-sec"><h3>Wat is dit?</h3><p id="info-what"></p></div>
+      <div class="morph-sec"><h3>Wat zegt het?</h3><p id="info-read"></p></div>
+      <div class="morph-sec"><h3>Bron</h3><p class="src" id="info-source"></p></div>
+      <p class="disclaimer morph-sec">Dit is uitleg, geen financieel advies.</p>
     </div>
   </div>
 </div>
@@ -373,21 +395,151 @@ cmpHuizen:{t:"Vergelijking: huizenprijzen",w:"De groei van de huizenprijzen in N
 };
 function infoBtn(key){
   if(!key||!INFO[key])return "";
-  return '<button class="info-btn" type="button" aria-label="Uitleg" onclick="openInfo(\''+key+'\')">ⓘ</button>';
+  return '<button class="info-btn" type="button" aria-label="Uitleg" onclick="openInfo(\''+key+'\',this)">ⓘ</button>';
 }
-function openInfo(key){
+var INFO_STATE=null;
+function morphReduced(){return window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;}
+function rectOf(el){var r=el.getBoundingClientRect();return{left:r.left,top:r.top,width:r.width,height:r.height};}
+function cleanVal(t){return (t||"").replace(/[▲▼].*$/,"").trim();}
+function makeFly(cls,text,targetRect,targetSize){
+  var el=document.createElement("div");el.className="morph-fly "+cls;el.textContent=text;
+  el.style.left=targetRect.left+"px";el.style.top=targetRect.top+"px";el.style.fontSize=targetSize+"px";
+  document.body.appendChild(el);return el;
+}
+function flyFrom(el,fromRect,fromSize,dur){
+  var to=rectOf(el),scale=fromSize/parseFloat(el.style.fontSize);
+  var dx=fromRect.left-to.left,dy=fromRect.top-to.top;
+  return el.animate([
+    {transform:"translate("+dx+"px,"+dy+"px) scale("+scale+")",opacity:.95},
+    {transform:"translate(0,0) scale(1)",opacity:1}
+  ],{duration:dur,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+}
+function flyBack(el,toRect,toSize,dur){
+  var from=rectOf(el),scale=toSize/parseFloat(el.style.fontSize);
+  var dx=toRect.left-from.left,dy=toRect.top-from.top;
+  return el.animate([
+    {transform:"translate(0,0) scale(1)",opacity:1},
+    {transform:"translate("+dx+"px,"+dy+"px) scale("+scale+")",opacity:.9}
+  ],{duration:dur,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+}
+function shellAnim(from,to,dur){
+  var el=document.createElement("div");el.className="morph-shell";
+  el.style.left=from.left+"px";el.style.top=from.top+"px";el.style.width=from.width+"px";el.style.height=from.height+"px";el.style.borderRadius="20px";
+  document.body.appendChild(el);
+  var anim=el.animate([
+    {left:from.left+"px",top:from.top+"px",width:from.width+"px",height:from.height+"px",borderRadius:"20px"},
+    {left:to.left+"px",top:to.top+"px",width:to.width+"px",height:to.height+"px",borderRadius:"28px"}
+  ],{duration:dur,easing:"cubic-bezier(.22,1,.36,1)",fill:"forwards"});
+  return{el:el,anim:anim};
+}
+function waitAnim(a,fallbackMs){
+  return new Promise(function(res){
+    var done=false;function fin(){if(!done){done=true;res();}}
+    if(a&&a.finished&&a.finished.then)a.finished.then(fin).catch(fin);
+    setTimeout(fin,fallbackMs);
+  });
+}
+function openInfo(key,btn){
   var i=INFO[key];if(!i)return;
+  var overlay=document.getElementById("info-overlay");
+  var modal=overlay.querySelector(".modal");
+  var card=btn?btn.closest(".kpi,.card"):null;
+  var valEl=card?card.querySelector(".val,.detail-val"):null;
+  var titleEl=card?card.querySelector(".lbl,h2"):null;
+  var value=valEl?cleanVal(valEl.textContent):"";
   document.getElementById("info-title").textContent=i.t;
+  document.getElementById("info-value").textContent=value;
   document.getElementById("info-what").textContent=i.w;
   document.getElementById("info-read").textContent=i.r;
   document.getElementById("info-source").textContent=i.s;
-  document.getElementById("info-overlay").classList.add("show");
+  modal.classList.remove("landed","fading");
+  overlay.classList.add("show");
   document.body.style.overflow="hidden";
+  INFO_STATE={btn:btn||null,card:card,value:value,animating:false};
+  if(morphReduced()||!card||!btn||!document.body.animate){
+    modal.classList.add("landed");
+    var c=document.getElementById("info-close");if(c)c.focus();
+    return;
+  }
+  INFO_STATE.animating=true;
+  var cardRect=rectOf(card);
+  var btnRect=rectOf(btn);
+  var fromRect=(cardRect.width>40&&cardRect.height>40)?cardRect:btnRect;
+  var titleFrom=titleEl?rectOf(titleEl):btnRect;
+  var titleFromSize=titleEl?parseFloat(getComputedStyle(titleEl).fontSize):16;
+  var valFrom=valEl?rectOf(valEl):btnRect;
+  var valFromSize=valEl?parseFloat(getComputedStyle(valEl).fontSize):20;
+  modal.classList.add("pre-morph");
+  var modalRect=rectOf(modal);
+  var titleTo=rectOf(document.getElementById("info-title"));
+  var valToEl=document.getElementById("info-value");
+  var valTo=value?rectOf(valToEl):null;
+  card.classList.add("morph-source");
+  var dur=540;
+  var shell=shellAnim(fromRect,modalRect,dur);
+  var flyT=makeFly("morph-fly-title",i.t,titleTo,22);
+  var anims=[shell.anim,flyFrom(flyT,titleFrom,titleFromSize,dur)];
+  var flyV=null;
+  if(value&&valTo){flyV=makeFly("morph-fly-val",value,valTo,42);anims.push(flyFrom(flyV,valFrom,valFromSize,dur));}
+  Promise.all(anims.map(function(a){return waitAnim(a,dur+160);})).then(function(){
+    shell.el.remove();flyT.remove();if(flyV)flyV.remove();
+    modal.classList.remove("pre-morph");
+    modal.classList.add("landed");
+    if(INFO_STATE)INFO_STATE.animating=false;
+    var c=document.getElementById("info-close");if(c)c.focus();
+  });
 }
 function closeInfo(){
-  document.getElementById("info-overlay").classList.remove("show");
-  document.body.style.overflow="";
+  var overlay=document.getElementById("info-overlay");
+  if(!overlay.classList.contains("show"))return;
+  var modal=overlay.querySelector(".modal");
+  var st=INFO_STATE;
+  function finish(){
+    overlay.classList.remove("show");
+    modal.classList.remove("landed","fading","pre-morph");
+    document.body.style.overflow="";
+    if(st&&st.card)st.card.classList.remove("morph-source");
+    if(st&&st.btn&&document.contains(st.btn))st.btn.focus();
+    INFO_STATE=null;
+  }
+  if(morphReduced()||!st||!st.card||!document.contains(st.card)||!document.body.animate){finish();return;}
+  if(st.animating){finish();return;}
+  st.animating=true;
+  var card=st.card;
+  var valEl=card.querySelector(".val,.detail-val");
+  var titleEl=card.querySelector(".lbl,h2");
+  var modalRect=rectOf(modal);
+  var cardRect=rectOf(card);
+  var btnRect=st.btn?rectOf(st.btn):cardRect;
+  var toRect=(cardRect.width>40&&cardRect.height>40)?cardRect:btnRect;
+  var titleFrom=rectOf(document.getElementById("info-title"));
+  var valFromEl=document.getElementById("info-value");
+  var dur=460;
+  modal.classList.add("fading");
+  var shell=shellAnim(modalRect,toRect,dur);
+  shell.el.style.borderRadius="28px";
+  var flyT=makeFly("morph-fly-title",document.getElementById("info-title").textContent,titleFrom,22);
+  var anims=[shell.anim,flyBack(flyT,titleEl?rectOf(titleEl):btnRect,titleEl?parseFloat(getComputedStyle(titleEl).fontSize):16,dur)];
+  var flyV=null;
+  if(st.value&&valEl){
+    flyV=makeFly("morph-fly-val",st.value,rectOf(valFromEl),42);
+    anims.push(flyBack(flyV,rectOf(valEl),parseFloat(getComputedStyle(valEl).fontSize),dur));
+  }
+  Promise.all(anims.map(function(a){return waitAnim(a,dur+160);})).then(function(){
+    shell.el.remove();flyT.remove();if(flyV)flyV.remove();
+    finish();
+  });
 }
+(function(){
+  var modal=document.querySelector("#info-overlay .modal");if(!modal)return;
+  var startY=null;
+  modal.addEventListener("touchstart",function(e){startY=(modal.scrollTop<=0)?e.touches[0].clientY:null;},{passive:true});
+  modal.addEventListener("touchmove",function(e){
+    if(startY==null)return;
+    if(e.touches[0].clientY-startY>90){startY=null;closeInfo();}
+  },{passive:true});
+  modal.addEventListener("touchend",function(){startY=null;},{passive:true});
+})();
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeInfo();});
 
 var REDUCED=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -419,7 +571,7 @@ function detailCard(s,key){
   var val=s.fmt==="eur"?countSpan(l.v,Math.abs(l.v)>=1000?0:2,"€ ",""):countSpan(l.v,dec,"",s.unit?" "+s.unit:"");
   var rs=ranged(s);
   var chart=(rs.points&&rs.points.length>=2)?chartSvg([rs],150):'<div class="empty">Deze KPI komt maandelijks uit; kies een langer tijdsbestek voor de trend.</div>';
-  return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s.label)+'</h2><div style="font-size:34px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums">'+val+' <span style="font-size:14px">'+arrowHtml(s)+'</span></div><p class="muted">Laatste meting: '+periodLabel(l.p)+(s.note?" · "+esc(s.note):"")+'</p><div class="chartbox">'+chart+'</div><p class="muted">Bron: '+esc(s.source||"")+" · grafiek: laatste "+RANGE_LABELS[rangeKey]+"</p></div>";
+  return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s.label)+'</h2><div class="detail-val" style="font-size:34px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums">'+val+' <span style="font-size:14px">'+arrowHtml(s)+'</span></div><p class="muted">Laatste meting: '+periodLabel(l.p)+(s.note?" · "+esc(s.note):"")+'</p><div class="chartbox">'+chart+'</div><p class="muted">Bron: '+esc(s.source||"")+" · grafiek: laatste "+RANGE_LABELS[rangeKey]+"</p></div>";
 }
 /* ---------- Data ophalen ---------- */
 function fetchJson(url){return fetch(url,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
