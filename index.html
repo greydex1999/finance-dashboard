@@ -179,6 +179,17 @@ nav .pill{background:linear-gradient(160deg,rgba(246,226,122,.24),rgba(212,175,5
 .morph-fly-title{font-weight:800;letter-spacing:-.4px;color:var(--text)}
 .morph-fly-val{font-weight:800;letter-spacing:-1.6px;font-variant-numeric:tabular-nums;background:linear-gradient(100deg,#a8842a,#f6e27a 40%,#fff8d6 52%,#d4af37 68%,#a8842a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .morph-source{opacity:.3!important;transition:opacity .3s var(--ease)}
+/* ===== Gouden lichtveeg scanner bij tabwissel ===== */
+.tab-sweep{position:fixed;top:-6vh;bottom:-6vh;width:110px;z-index:70;pointer-events:none;mix-blend-mode:screen;will-change:transform,opacity;
+ background:linear-gradient(90deg,transparent 0%,rgba(212,175,55,.06) 30%,rgba(212,175,55,.28) 62%,rgba(255,243,196,.85) 82%,#fffbe8 88%,rgba(212,175,55,.35) 94%,transparent 100%);
+ filter:blur(.4px) drop-shadow(0 0 18px rgba(212,175,55,.55))}
+.tab-sweep.flip{background:linear-gradient(270deg,transparent 0%,rgba(212,175,55,.06) 30%,rgba(212,175,55,.28) 62%,rgba(255,243,196,.85) 82%,#fffbe8 88%,rgba(212,175,55,.35) 94%,transparent 100%)}
+section.tab.sweeping .card,section.tab.sweeping .kpi,section.tab.sweeping .item{animation-delay:.16s}
+section.tab.sweeping .grid>*:nth-child(2){animation-delay:.21s}
+section.tab.sweeping .grid>*:nth-child(3){animation-delay:.26s}
+section.tab.sweeping .grid>*:nth-child(4){animation-delay:.31s}
+section.tab.sweeping .grid>*:nth-child(5){animation-delay:.36s}
+section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}.modal .morph-sec{opacity:1;transform:none;filter:none}}
 </style>
 </head>
@@ -859,10 +870,45 @@ function movePill(){
   if(!pill||!btn)return;
   pill.style.left=btn.offsetLeft+"px";pill.style.width=btn.offsetWidth+"px";
 }
+var SWEEP_EL=null,SWEEP_ANIMS=[];
+function restartCharts(root){
+  if(!root||REDUCED)return;
+  root.querySelectorAll(".chart-line,.chart-area,.chart-dot").forEach(function(el){
+    el.style.animation="none";void el.getBoundingClientRect();el.style.animation="";
+  });
+}
+function goldSweep(section,dirRight){
+  SWEEP_ANIMS.forEach(function(a){try{a.cancel();}catch(e){}});
+  SWEEP_ANIMS=[];
+  if(SWEEP_EL){SWEEP_EL.remove();SWEEP_EL=null;}
+  if(!section||REDUCED||!document.body.animate)return;
+  var vw=window.innerWidth||390,dur=680,ease="cubic-bezier(.22,1,.36,1)";
+  var el=document.createElement("div");
+  el.className="tab-sweep"+(dirRight?"":" flip");
+  el.style.left="0";
+  document.body.appendChild(el);SWEEP_EL=el;
+  section.classList.add("sweeping");
+  var fromX=dirRight?-150:vw+40,toX=dirRight?vw+40:-150;
+  var sweepAnim=el.animate([
+    {transform:"translateX("+fromX+"px) skewX(-12deg)",opacity:0},
+    {opacity:1,offset:.14},
+    {opacity:1,offset:.82},
+    {transform:"translateX("+toX+"px) skewX(-12deg)",opacity:0}
+  ],{duration:dur,easing:ease,fill:"forwards"});
+  var clipAnim=section.animate([
+    {clipPath:dirRight?"inset(0 100% 0 0)":"inset(0 0 0 100%)"},
+    {clipPath:"inset(0 0 0 0)"}
+  ],{duration:dur,easing:ease,fill:"forwards"});
+  SWEEP_ANIMS=[sweepAnim,clipAnim];
+  Promise.all(SWEEP_ANIMS.map(function(a){return waitAnim(a,dur+180);})).then(function(){
+    if(SWEEP_EL===el){el.remove();SWEEP_EL=null;}
+    section.classList.remove("sweeping");
+    try{clipAnim.cancel();}catch(e){}
+  });
+}
 function switchTab(id){
   var from=TABS.findIndex(function(t){return t[0]===currentTab;});
   var to=TABS.findIndex(function(t){return t[0]===id;});
-  if(document.startViewTransition&&!REDUCED&&id!==currentTab){document.startViewTransition(function(){applyTab(id,from,to);});return;}
   applyTab(id,from,to);
 }
 function applyTab(id,from,to){
@@ -875,8 +921,12 @@ function applyTab(id,from,to){
   });
   document.querySelectorAll("#tabbar button").forEach(function(b){b.classList.toggle("active",b.dataset.tab===id);});
   movePill();
-  animateNumbers(document.getElementById("tab-"+id));
   window.scrollTo(0,0);
+  var section=document.getElementById("tab-"+id);
+  if(to!==from&&from>=0)goldSweep(section,to>from);
+  restartCharts(section);
+  section.querySelectorAll(".count").forEach(function(el){delete el.dataset.done;});
+  setTimeout(function(){animateNumbers(section);},REDUCED?0:240);
   if(id==="vergelijk")dexSay("compare");
   if(id==="nieuws")dexSay("news");
 }
