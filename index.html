@@ -190,6 +190,26 @@ section.tab.sweeping .grid>*:nth-child(3){animation-delay:.26s}
 section.tab.sweeping .grid>*:nth-child(4){animation-delay:.31s}
 section.tab.sweeping .grid>*:nth-child(5){animation-delay:.36s}
 section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
+
+/* ===== Buffett-meter: angst & hebzucht ===== */
+.buffett-card{grid-column:span 2;padding:24px 22px 20px;overflow:hidden;border-color:rgba(212,175,55,.38);background:radial-gradient(460px 240px at 50% -30%,rgba(212,175,55,.18),transparent 68%),linear-gradient(165deg,rgba(255,255,255,.06),rgba(255,255,255,.015) 42%,rgba(0,0,0,.2)),linear-gradient(160deg,var(--card3),var(--card) 68%);box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 42px rgba(212,175,55,.13),inset 0 1px 0 rgba(255,243,196,.22)}
+.buffett-card h2{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:2px}
+.buffett-sub{color:var(--muted);font-size:13px;margin:0 0 4px}
+.buffett-gauge{width:min(100%,420px);margin:2px auto 0;display:block;overflow:visible}
+.buffett-needle{transform-origin:200px 190px;transition:transform 1.25s cubic-bezier(.22,1,.36,1);filter:drop-shadow(0 0 7px rgba(212,175,55,.65))}
+.buffett-score{text-align:center;margin-top:-58px;position:relative}
+.buffett-score .val{font-size:54px;font-weight:800;letter-spacing:-2px;line-height:1;font-variant-numeric:tabular-nums;background:linear-gradient(100deg,#a8842a,#f6e27a 40%,#fff8d6 52%,#d4af37 68%,#a8842a);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.buffett-zone{text-align:center;font-size:17px;font-weight:800;letter-spacing:.02em;margin-top:4px}
+.buffett-quote{text-align:center;color:var(--gold2);font-size:14.5px;line-height:1.55;margin:12px auto 4px;max-width:460px}
+.buffett-note{text-align:center;color:var(--faint);font-size:12px;margin:6px 0 14px}
+.buffett-parts{display:grid;gap:9px;margin-top:8px}
+.buffett-part{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:12.5px}
+.buffett-part .bp-name{color:var(--text);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.buffett-part .bp-detail{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.buffett-part .bp-track{grid-column:span 2;height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.buffett-part .bp-fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff5a6e,#ffb020 45%,#d4af37 72%,#2ecc8f);background-size:320px 100%;transition:width 1s var(--ease)}
+.buffett-missing{color:var(--muted);font-size:12.5px;margin-top:10px;text-align:center}
+@media(max-width:420px){.buffett-score{margin-top:-46px}.buffett-score .val{font-size:46px}.buffett-part{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}.modal .morph-sec{opacity:1;transform:none;filter:none}}
 </style>
 </head>
@@ -204,7 +224,7 @@ section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
 <section class="tab active" id="tab-overzicht">
   <div id="cache-note"></div>
   <div class="grid" id="overview-grid"><div class="empty">Cijfers laden…</div></div>
-  <p class="version">Versie 3 · 30 december 2026</p>
+  <p class="version">Versie 4 · 30 december 2026</p>
   <button class="btn" onclick="refreshAll(true)">↻ Ververs cijfers</button>
   <p class="muted" style="margin-top:14px">Cijfers van CBS, ECB, FRED en CoinGecko. Geen financieel advies.</p>
 </section>
@@ -399,6 +419,7 @@ usSP500:{t:"S&P 500",w:"De 500 grootste beursgenoteerde bedrijven van de VS in �
 usNasdaq:{t:"Nasdaq Composite",w:"Een Amerikaanse beursindex met veel technologiebedrijven, zoals Apple, Microsoft en Nvidia. Gevoeliger voor rente en groeiverwachtingen dan de S&P 500.",r:"Stijgt de Nasdaq hard, dan zijn beleggers optimistisch over tech en groei. Bij rentestijgingen daalt hij vaak harder dan de S&P 500, omdat toekomstige winsten dan minder waard worden. Vergelijk de twee om te zien of tech voor- of achterloopt.",s:"Bron: FRED, dagelijks (in de app als maandstand)."},
 eurUsd:{t:"EUR/USD",w:"Hoeveel dollar je krijgt voor 1 euro. Bij 1,10 is één euro 1,10 dollar waard.",r:"Stijgt EUR/USD, dan wordt de euro sterker: Amerikaanse producten en vakanties worden goedkoper, maar Europese export wordt duurder. Daalt hij, dan is het andersom. De koers beweegt vooral door het renteverschil tussen de Fed en de ECB.",s:"Bron: ECB, dagelijkse referentiekoers (geen handelskoers)."},
 btc:{t:"Bitcoin (live)",w:"De actuele prijs van één bitcoin in euro's, plus de verandering in de laatste 24 uur.",r:"Bitcoin beweegt veel heftiger dan aandelen: 5% op een dag is normaal. Hij volgt vaak het risicosentiment: als beleggers optimistisch zijn en de rente daalt, stijgt hij meestal mee, en andersom. Kijk naar de trend over weken, niet naar één dag.",s:"Bron: CoinGecko, live (ververst bij het openen en met de ververs-knop)."},
+buffett:{t:"Buffett-meter: angst & hebzucht",w:"Eén score van 0 tot 100 die samenvat hoe bang of hebzuchtig de markt aanvoelt. 0 is extreme angst, 100 is extreme hebzucht. De meter is geïnspireerd op Warren Buffett: wees bang als anderen hebzuchtig zijn, en hebzuchtig als anderen bang zijn.",r:"De score is opgebouwd uit cijfers die al in deze app staan: consumentenvertrouwen NL (25%), inflatie NL/VS (20%), ECB- en Fed-rente (20%), Bitcoin-beweging (20%), huizenprijsontwikkeling NL (10%) en werkloosheid NL/VS (5%). Elk onderdeel wordt omgerekend naar 0 tot 100 en gewogen. Ontbreekt een cijfer, dan telt het niet mee en wordt het gewicht verdeeld over de rest. Onder de meter zie je per onderdeel de bijdrage. Dit is context om rustig naar de markt te kijken, geen financieel advies en geen koop- of verkoopsignaal.",s:"Bronnen: CBS, ECB, FRED via MacroRadar en CoinGecko. De weging en grenzen staan in de app-code en zijn een hulpmiddel, geen officiële index."},
 cmpInflatie:{t:"Vergelijking: inflatie",w:"De inflatie (prijsstijging per jaar) van Nederland, de eurozone en de VS in één grafiek.",r:"Alle drie hebben hetzelfde doel: rond de 2%. De VS loopt vaak voor: daalt de Amerikaanse lijn al terwijl Europa nog hoog staat, dan volgt Europa meestal later. Wie het eerst bij 2% is, kan het eerst de rente verlagen.",s:"Bronnen: CBS, ECB/Eurostat en FRED, maandelijks."},
 cmpRente:{t:"Vergelijking: beleidsrente",w:"De rente van de ECB (eurozone) en de Fed (VS) naast elkaar.",r:"De Fed beweegt meestal eerst en de ECB volgt met vertraging. Een groot verschil tussen beide beïnvloedt ook de EUR/USD-koers: hogere rente in de VS trekt geld naar de dollar. Let op wie als eerste draait van verhogen naar verlagen, of andersom.",s:"Bronnen: ECB en FRED."},
 cmpVertrouwen:{t:"Vergelijking: consumentenvertrouwen",w:"Hoe positief consumenten in Nederland en de VS zijn, in één grafiek.",r:"Let op: de schalen verschillen. Nederland is een saldo van -100 tot +100 (onder 0 = meer pessimisten), de VS is een index rond 100. Daarom heeft elke lijn zijn eigen schaal: vergelijk alleen de richting. Gaan beide omhoog, dan verbetert het sentiment aan beide kanten van de oceaan.",s:"Bronnen: CBS en FRED (Michigan), maandelijks."},
@@ -725,13 +746,99 @@ function fetchNews(){
   });
 }
 /* ---------- Renderen ---------- */
+
+/* ---------- Buffett-meter: angst & hebzucht ---------- */
+function clamp100(v){return Math.max(0,Math.min(100,v));}
+function normScore(v,lo,hi){return clamp100((v-lo)/(hi-lo)*100);}
+function avgVals(vals){var a=vals.filter(function(v){return v!=null&&!isNaN(v);});return a.length?a.reduce(function(x,y){return x+y;},0)/a.length:null;}
+function seriesVal(s){var l=lastPoint(s);return l?l.v:null;}
+function yoyChange(s){
+  if(!s||!s.points||s.points.length<2)return null;
+  var l=lastPoint(s),target=pointTime(l)-365*86400000,best=null,bestDiff=Infinity;
+  s.points.forEach(function(pt){var d=Math.abs(pointTime(pt)-target);if(d<bestDiff){bestDiff=d;best=pt;}});
+  if(!best||best===l||bestDiff>75*86400000||!best.v)return null;
+  return (l.v/best.v-1)*100;
+}
+function btcMove(btc){
+  if(!btc)return null;
+  if(btc.change24!=null&&!isNaN(btc.change24))return{v:btc.change24,label:"24 uur"};
+  if(btc.points&&btc.points.length>7){
+    var l=btc.points[btc.points.length-1],p=btc.points[btc.points.length-8];
+    if(l&&p&&p.v)return{v:(l.v/p.v-1)*100,label:"7 dagen"};
+  }
+  return null;
+}
+function buffettScore(series,btc){
+  series=series||{};
+  var vertrouwen=seriesVal(series.nlVertrouwen);
+  var inflatie=avgVals([seriesVal(series.nlInflatie),seriesVal(series.usInflatie)]);
+  var rente=avgVals([seriesVal(series.euRente),seriesVal(series.usRente)]);
+  var btcM=btcMove(btc);
+  var huizen=yoyChange(series.nlHuisIndex);
+  var werkloos=avgVals([seriesVal(series.nlWerkloos),seriesVal(series.usWerkloos)]);
+  /* Grenzen: score 0 bij de angstgrens, 100 bij de hebzuchtgrens. */
+  var defs=[
+    {key:"vertrouwen",label:"Consumentenvertrouwen NL",weight:25,raw:vertrouwen,score:vertrouwen==null?null:normScore(vertrouwen,-50,10),detail:vertrouwen==null?"":fmtNum(vertrouwen,0)},
+    {key:"inflatie",label:"Inflatie NL/VS",weight:20,raw:inflatie,score:inflatie==null?null:normScore(inflatie,6,0),detail:inflatie==null?"":fmtNum(inflatie,1)+" %"},
+    {key:"rente",label:"Rente ECB/Fed",weight:20,raw:rente,score:rente==null?null:normScore(rente,5.5,0),detail:rente==null?"":fmtNum(rente,2)+" %"},
+    {key:"btc",label:"Bitcoin-beweging",weight:20,raw:btcM?btcM.v:null,score:btcM?normScore(btcM.v,-10,10):null,detail:btcM?((btcM.v>=0?"+":"")+fmtNum(btcM.v,1)+" % · "+btcM.label):""},
+    {key:"huizen",label:"Huizenprijzen NL (jaar)",weight:10,raw:huizen,score:huizen==null?null:normScore(huizen,-5,15),detail:huizen==null?"":((huizen>=0?"+":"")+fmtNum(huizen,1)+" %")},
+    {key:"werkloos",label:"Werkloosheid NL/VS",weight:5,raw:werkloos,score:werkloos==null?null:normScore(werkloos,8,2),detail:werkloos==null?"":fmtNum(werkloos,1)+" %"}
+  ];
+  var avail=defs.filter(function(d){return d.score!=null;});
+  var totalWeight=avail.reduce(function(a,d){return a+d.weight;},0);
+  var score=totalWeight?avail.reduce(function(a,d){return a+d.score*d.weight;},0)/totalWeight:null;
+  defs.forEach(function(d){d.effectiveWeight=(d.score!=null&&totalWeight)?d.weight/totalWeight*100:0;});
+  return{score:score,components:defs,missing:defs.filter(function(d){return d.score==null;}).map(function(d){return d.label;})};
+}
+function buffettZone(score){
+  if(score==null)return{label:"Nog geen score",quote:"De cijfers laden nog. Zodra ze binnen zijn, wijst de naald de stemming aan."};
+  if(score<25)return{label:"Extreme angst",quote:"De markt is bang. Buffett: wees hebzuchtig als anderen bang zijn."};
+  if(score<45)return{label:"Angst",quote:"Er zit angst in de markt. Buffett kijkt dan juist rustig naar waarde, niet naar de waan van de dag."};
+  if(score<=55)return{label:"Neutraal",quote:"Geen angst, geen hebzucht. Buffett: geduld is ook een positie."};
+  if(score<=75)return{label:"Hebzucht",quote:"De markt wordt hebzuchtig. Buffett wordt dan juist voorzichtiger."};
+  return{label:"Extreme hebzucht",quote:"De markt is hebzuchtig. Buffett: wees bang als anderen hebzuchtig zijn."};
+}
+function buffettNeedleAngle(score){return -90+clamp100(score)/100*180;}
+function buffettCard(){
+  var r=buffettScore(cache.series,cache.btc),zone=buffettZone(r.score);
+  var scoreTxt=r.score==null?"—":countSpan(Math.round(r.score),0,"","");
+  var angle=r.score==null?-90:buffettNeedleAngle(r.score);
+  var parts=r.components.filter(function(d){return d.score!=null;}).map(function(d){
+    return '<div class="buffett-part"><span class="bp-name">'+esc(d.label)+' <span style="color:var(--faint)">· '+fmtNum(d.effectiveWeight,0)+'% gewicht</span></span><span class="bp-detail">'+esc(d.detail)+' · score '+fmtNum(Math.round(d.score),0)+'</span><span class="bp-track"><i class="bp-fill" style="width:'+d.score.toFixed(1)+'%"></i></span></div>';
+  }).join("");
+  var missing=r.missing.length?'<p class="buffett-missing">Niet meegerekend (nog geen data): '+esc(r.missing.join(", "))+'. Het gewicht is verdeeld over de rest.</p>':"";
+  return '<div class="card buffett-card">'+infoBtn("buffett")+
+    '<h2>Buffett-meter</h2><p class="buffett-sub">Angst &amp; hebzucht in de markt</p>'+
+    '<svg class="buffett-gauge" viewBox="0 0 400 215" role="img" aria-label="Buffett-meter score '+(r.score==null?"onbekend":Math.round(r.score))+' van 100, '+esc(zone.label)+'">'+
+    '<defs><linearGradient id="buffettArc" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ff5a6e"/><stop offset="28%" stop-color="#ffb020"/><stop offset="55%" stop-color="#d4af37"/><stop offset="100%" stop-color="#2ecc8f"/></linearGradient></defs>'+
+    '<path d="M35 190 A165 165 0 0 1 365 190" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="26" stroke-linecap="round"/>'+
+    '<path d="M35 190 A165 165 0 0 1 365 190" fill="none" stroke="url(#buffettArc)" stroke-width="26" stroke-linecap="round" opacity=".92"/>'+
+    '<g font-size="12" fill="#9aa3b2" font-weight="700"><text x="28" y="212">ANGST</text><text x="318" y="212">HEBZUCHT</text></g>'+
+    '<g class="buffett-needle" data-angle="'+angle.toFixed(1)+'" style="transform:rotate(-90deg)"><path d="M200 190 L193 196 L200 62 L207 196 Z" fill="#f6e27a" stroke="#8a6d1f" stroke-width="1"/></g>'+
+    '<circle cx="200" cy="190" r="15" fill="#161c28" stroke="#d4af37" stroke-width="3"/><circle cx="200" cy="190" r="5" fill="#f6e27a"/></svg>'+
+    '<div class="buffett-score"><div class="val">'+scoreTxt+'</div><div class="buffett-zone">'+esc(zone.label)+'</div></div>'+
+    '<p class="buffett-quote">'+esc(zone.quote)+'</p>'+
+    '<p class="buffett-note">Context uit je eigen macrocijfers, geen financieel advies.</p>'+
+    '<div class="buffett-parts">'+parts+'</div>'+missing+'</div>';
+}
+function animateBuffett(root){
+  var needle=(root||document).querySelector(".buffett-needle");
+  if(!needle)return;
+  var angle=parseFloat(needle.dataset.angle);
+  if(REDUCED||isNaN(angle)){needle.style.transform="rotate("+angle+"deg)";return;}
+  needle.style.transition="none";needle.style.transform="rotate(-90deg)";
+  void needle.getBoundingClientRect();
+  needle.style.transition="";
+  requestAnimationFrame(function(){requestAnimationFrame(function(){needle.style.transform="rotate("+angle+"deg)";});});
+}
 function renderOverview(){
   var s=cache.series,btc=cache.btc;
   var btcSeries=btc&&btc.points?ranged({label:"Bitcoin",points:btc.points}):null;
   var btcChart=btcSeries&&btcSeries.points.length>=2?chartSvg([btcSeries],64):'<div class="empty">'+(rangeDays()>365?"BTC-historie gratis tot 1 jaar":"Nog geen BTC-historie")+"</div>";
   var btcCard='<div class="kpi">'+infoBtn("btc")+'<div class="lbl">Bitcoin (live)</div><div class="val">'+(btc&&btc.eur?fmtEur(btc.eur):"—")+'</div><div class="sub">'+(btc&&btc.eur?('<span class="'+(btc.change24>=0?"up":"down")+'">'+(btc.change24>=0?"▲":"▼")+" "+fmtNum(Math.abs(btc.change24),1)+"%</span> laatste 24 uur"):"Nog geen koers")+"</div>"+btcChart+"</div>";
   document.getElementById("overview-grid").innerHTML=
-    kpiCard(s.nlInflatie||{label:"Inflatie NL"},true,"nlInflatie")+
+    kpiCard(s.nlInflatie||{label:"Inflatie NL"},true,"nlInflatie")+buffettCard()+
     kpiCard(s.euRente||{label:"ECB-rente"},false,"euRente")+kpiCard(s.usRente||{label:"Fed-rente (VS)"},false,"usRente")+
     kpiCard(s.usInflatie||{label:"Inflatie VS"},false,"usInflatie")+kpiCard(s.nlVertrouwen||{label:"Consumentenvertrouwen NL"},false,"nlVertrouwen")+
     kpiCard(s.nlHuisIndex||{label:"Huizenprijsindex NL"},false,"nlHuisIndex")+btcCard+
@@ -778,7 +885,7 @@ function renderAll(){
   renderRegion("nl-list",["nlVertrouwen","nlKlimaat","nlKoop","nlHuisIndex","nlHuisPrijs","nlHuisAantal","nlInflatie","nlWerkloos"]);
   renderRegion("eu-list",["euRente","euInflatie","eurUsd"]);
   renderRegion("us-list",["usRente","usInflatie","usWerkloos","usVertrouwen","usHuisIndex","usSP500","usNasdaq"]);
-  renderCompare(); renderNews(); renderPositions(); animateNumbers(document.getElementById("tab-"+currentTab));
+  renderCompare(); renderNews(); renderPositions(); animateNumbers(document.getElementById("tab-"+currentTab)); animateBuffett(document.getElementById("tab-overzicht"));
 }
 function refreshAll(manual){
   if(manual)toast("↻ Cijfers verversen…");
@@ -926,7 +1033,7 @@ function applyTab(id,from,to){
   if(to!==from&&from>=0)goldSweep(section,to>from);
   restartCharts(section);
   section.querySelectorAll(".count").forEach(function(el){delete el.dataset.done;});
-  setTimeout(function(){animateNumbers(section);},REDUCED?0:240);
+  setTimeout(function(){animateNumbers(section);if(id==="overzicht")animateBuffett(section);},REDUCED?0:240);
   if(id==="vergelijk")dexSay("compare");
   if(id==="nieuws")dexSay("news");
 }
