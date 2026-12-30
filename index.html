@@ -211,6 +211,34 @@ section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
 .buffett-missing{color:var(--muted);font-size:12.5px;margin-top:10px;text-align:center}
 @media(max-width:420px){.buffett-score{margin-top:-46px}.buffett-score .val{font-size:46px}.buffett-part{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}.modal .morph-sec{opacity:1;transform:none;filter:none}}
+
+/* ===== Informatie: data omgezet naar begrijpelijke taal ===== */
+.meaning{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.18);color:var(--gold2);font-size:13px;line-height:1.55}
+.meaning b{color:var(--text)}
+.kpi .meaning{font-size:12.5px}
+.insight-card{grid-column:span 2}
+.insight-card h2{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.insight-lead{font-size:17px;font-weight:750;line-height:1.45;margin:2px 0 12px}
+.insight-note{color:var(--faint);font-size:12px;margin-top:12px;line-height:1.5}
+.change-row,.traffic-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 0;border-top:1px solid var(--border-soft);align-items:center}
+.change-row:first-of-type,.traffic-row:first-of-type{border-top:none}
+.change-name,.traffic-name{font-weight:700;font-size:14px;min-width:0}
+.change-detail,.traffic-detail{color:var(--muted);font-size:12.5px;line-height:1.45}
+.change-delta{font-weight:850;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.traffic-main{display:flex;align-items:center;gap:10px;min-width:0}
+.light{width:15px;height:15px;flex:0 0 15px;border-radius:50%;box-shadow:0 0 14px currentColor}
+.light.green{background:var(--up);color:var(--up)}.light.orange{background:var(--warn);color:var(--warn)}.light.red{background:var(--down);color:var(--down)}.light.grey{background:#596273;color:#596273}
+.traffic-value{font-weight:850;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.relation{padding:13px 0;border-top:1px solid var(--border-soft)}
+.relation:first-of-type{border-top:none}
+.relation-flow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-bottom:7px}
+.relation-chip{background:rgba(212,175,55,.10);border:1px solid rgba(212,175,55,.24);color:var(--gold2);border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:750}
+.relation-arrow{color:var(--gold);font-weight:900}
+.relation p,.compare-sentence{color:var(--muted);font-size:14px;line-height:1.6;margin:0}
+.compare-sentence{padding:10px 0;border-top:1px solid var(--border-soft)}
+.compare-sentence:first-of-type{border-top:none}
+.compare-sentence b{color:var(--text)}
+@media(max-width:420px){.insight-lead{font-size:16px}.change-row,.traffic-row{gap:3px 8px}.traffic-value{font-size:14px}}
 </style>
 </head>
 <body>
@@ -224,7 +252,7 @@ section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
 <section class="tab active" id="tab-overzicht">
   <div id="cache-note"></div>
   <div class="grid" id="overview-grid"><div class="empty">Cijfers laden…</div></div>
-  <p class="version">Versie 4 · 30 december 2026</p>
+  <p class="version">Versie 5 · 30 december 2026</p>
   <button class="btn" onclick="refreshAll(true)">↻ Ververs cijfers</button>
   <p class="muted" style="margin-top:14px">Cijfers van CBS, ECB, FRED en CoinGecko. Geen financieel advies.</p>
 </section>
@@ -244,7 +272,7 @@ section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
 <section class="tab" id="tab-vergelijk"><div id="compare-list"></div></section>
 <section class="tab" id="tab-posities">
   <div class="card">
-    <h2>💼 Totaal</h2>
+    <h2>💼 Mijn posities</h2>
     <div id="positions-total" class="muted">Nog geen posities.</div>
   </div>
   <div id="positions-list"></div>
@@ -288,6 +316,7 @@ section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
       <div class="info-value" id="info-value"></div>
       <div class="morph-sec"><h3>Wat is dit?</h3><p id="info-what"></p></div>
       <div class="morph-sec"><h3>Wat zegt het?</h3><p id="info-read"></p></div>
+      <div class="morph-sec" id="info-meaning-wrap"><h3>Wat betekent dit voor mij?</h3><p id="info-meaning"></p></div>
       <div class="morph-sec"><h3>Bron</h3><p class="src" id="info-source"></p></div>
       <p class="disclaimer morph-sec">Dit is uitleg, geen financieel advies.</p>
     </div>
@@ -307,6 +336,7 @@ var settings=store.get("finance-settings-v1",{fredKey:"",twelveKey:""});
 var positions=store.get("finance-positions-v1",[]);
 var cache=store.get("finance-cache-v2",{ts:0,series:{},btc:null,news:null});
 var livePrices={};
+var livePriceTimes={};
 var RANGES=[["1w","1W",7],["1m","1M",30],["3m","3M",91],["6m","6M",182],["1j","1J",365],["5j","5J",1826],["10j","10J",3652]];
 var RANGE_LABELS={"1w":"1 week","1m":"1 maand","3m":"3 maanden","6m":"6 maanden","1j":"1 jaar","5j":"5 jaar","10j":"10 jaar"};
 var rangeKey=store.get("finance-range-v1","5j");
@@ -484,6 +514,9 @@ function openInfo(key,btn){
   document.getElementById("info-what").textContent=i.w;
   document.getElementById("info-read").textContent=i.r;
   document.getElementById("info-source").textContent=i.s;
+  var meaning=(typeof meaningFor==="function")?meaningFor(key):null;
+  document.getElementById("info-meaning").textContent=meaning||"";
+  document.getElementById("info-meaning-wrap").style.display=meaning?"":"none";
   modal.classList.remove("landed","fading");
   overlay.classList.add("show");
   document.body.style.overflow="hidden";
@@ -595,7 +628,8 @@ function kpiCard(s,big,key){
   if(!s||!lastPoint(s))return '<div class="kpi'+(big?" hero":"")+'">'+infoBtn(key)+'<div class="lbl">'+esc(s?s.label:"")+'</div><div class="val">—</div><div class="sub">Laden… of tik op Ververs cijfers</div></div>';
   var l=lastPoint(s),p=prevPoint(s),dec=s.dec==null?1:s.dec;
   var val=s.fmt==="eur"?countSpan(l.v,Math.abs(l.v)>=1000?0:2,"€ ",""):countSpan(l.v,dec,"",s.unit?" "+s.unit:"");
-  return '<div class="kpi'+(big?" hero":"")+'">'+infoBtn(key)+'<div class="lbl">'+esc(s.label)+'</div><div class="val">'+val+'</div><div class="sub">'+periodLabel(l.p)+" · "+arrowHtml(s)+(p?" (was "+(s.fmt==="eur"?fmtEur(p.v):fmtNum(p.v,dec))+")":"")+"</div>"+(ranged(s).points.length>=2?chartSvg([ranged(s)],big?120:64):'<div class="empty">Maandelijkse KPI; kies langer tijdsbestek</div>')+"</div>";
+  var meaning=meaningFor(key);
+  return '<div class="kpi'+(big?" hero":"")+'">'+infoBtn(key)+'<div class="lbl">'+esc(s.label)+'</div><div class="val">'+val+'</div><div class="sub">'+periodLabel(l.p)+" · "+arrowHtml(s)+(p?" (was "+(s.fmt==="eur"?fmtEur(p.v):fmtNum(p.v,dec))+")":"")+"</div>"+(meaning?'<div class="meaning"><b>Voor jou:</b> '+esc(meaning)+"</div>":"")+(ranged(s).points.length>=2?chartSvg([ranged(s)],big?120:64):'<div class="empty">Maandelijkse KPI; kies langer tijdsbestek</div>')+"</div>";
 }
 function detailCard(s,key){
   if(!s||!lastPoint(s))return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s?s.label:"")+'</h2><p class="muted">Nog geen data opgehaald.</p></div>';
@@ -603,7 +637,8 @@ function detailCard(s,key){
   var val=s.fmt==="eur"?countSpan(l.v,Math.abs(l.v)>=1000?0:2,"€ ",""):countSpan(l.v,dec,"",s.unit?" "+s.unit:"");
   var rs=ranged(s);
   var chart=(rs.points&&rs.points.length>=2)?chartSvg([rs],150):'<div class="empty">Deze KPI komt maandelijks uit; kies een langer tijdsbestek voor de trend.</div>';
-  return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s.label)+'</h2><div class="detail-val" style="font-size:34px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums">'+val+' <span style="font-size:14px">'+arrowHtml(s)+'</span></div><p class="muted">Laatste meting: '+periodLabel(l.p)+(s.note?" · "+esc(s.note):"")+'</p><div class="chartbox">'+chart+'</div><p class="muted">Bron: '+esc(s.source||"")+" · grafiek: laatste "+RANGE_LABELS[rangeKey]+"</p></div>";
+  var meaning=meaningFor(key);
+  return '<div class="card">'+infoBtn(key)+'<h2>'+esc(s.label)+'</h2><div class="detail-val" style="font-size:34px;font-weight:800;letter-spacing:-.6px;font-variant-numeric:tabular-nums">'+val+' <span style="font-size:14px">'+arrowHtml(s)+'</span></div><p class="muted">Laatste meting: '+periodLabel(l.p)+(s.note?" · "+esc(s.note):"")+'</p>'+(meaning?'<div class="meaning"><b>Wat betekent dit voor mij?</b><br>'+esc(meaning)+'</div>':'')+'<div class="chartbox">'+chart+'</div><p class="muted">Bron: '+esc(s.source||"")+" · grafiek: laatste "+RANGE_LABELS[rangeKey]+"</p></div>";
 }
 /* ---------- Data ophalen ---------- */
 function fetchJson(url){return fetch(url,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});}
@@ -832,17 +867,184 @@ function animateBuffett(root){
   needle.style.transition="";
   requestAnimationFrame(function(){requestAnimationFrame(function(){needle.style.transform="rotate("+angle+"deg)";});});
 }
+
+/* ---------- Informatie: betekenis, verkeerslichten, veranderingen, verbanden, vergelijking ---------- */
+function dirWord(s){
+  var l=lastPoint(s),p=prevPoint(s);if(!l||!p)return null;
+  if(l.v>p.v)return "stijgt";if(l.v<p.v)return "daalt";return "blijft gelijk";
+}
+function meaningFor(key){
+  var s=cache.series||{},btc=cache.btc;
+  function v(k){return seriesVal(s[k]);}
+  var x;
+  if(key==="nlInflatie"||key==="euInflatie"||key==="usInflatie"){
+    x=v(key);if(x==null)return null;
+    var loss=Math.round(10000*x/100);
+    return "Op € 10.000 spaargeld verlies je bij "+fmtNum(x,1)+"% inflatie ongeveer "+fmtEur(loss)+" koopkracht per jaar als je rente lager is dan de inflatie.";
+  }
+  if(key==="euRente"||key==="usRente"){
+    x=v(key);if(x==null)return null;
+    return "Sparen kan meer opleveren als banken deze rente doorgeven. Lenen wordt juist duurder: 1 procentpunt extra rente op een lening van € 100.000 is ongeveer € 1.000 rente per jaar, vóór aflossing en belasting.";
+  }
+  if(key==="nlHuisIndex"){
+    x=yoyChange(s.nlHuisIndex);if(x==null)return null;
+    var diff=Math.round(400000*x/100);
+    return "Een woning van € 400.000 werd in een jaar grofweg "+(diff>=0?fmtEur(diff)+" duurder":fmtEur(Math.abs(diff))+" goedkoper")+" als hij de gemiddelde markt volgde ("+(x>=0?"+":"")+fmtNum(x,1)+"%).";
+  }
+  if(key==="nlHuisPrijs"){
+    x=v(key);if(x==null)return null;
+    return "Dit is het gemiddelde verkoopbedrag, geen prijs van een gemiddeld huis. Een hypotheek van "+fmtEur(x)+" kost bij 1 procentpunt rente grofweg "+fmtEur(x/100)+" rente per jaar, vóór aflossing.";
+  }
+  if(key==="nlWerkloos"||key==="usWerkloos"){
+    x=v(key);if(x==null||x<=0)return null;
+    return "Ongeveer 1 op de "+Math.max(1,Math.round(100/x))+" mensen in de beroepsbevolking zoekt werk. Laag betekent meestal dat werkgevers harder moeten concurreren om personeel.";
+  }
+  if(key==="nlVertrouwen"||key==="nlKlimaat"||key==="nlKoop"){
+    x=v(key);if(x==null)return null;
+    return x<0?"Er zijn meer pessimisten dan optimisten. Dat kan betekenen dat mensen grote aankopen uitstellen.":"Er zijn meer optimisten dan pessimisten. Dat maakt grote aankopen en uitgaven meestal makkelijker.";
+  }
+  if(key==="eurUsd"){
+    x=v(key);if(x==null)return null;
+    return "€ 1.000 is nu ongeveer $ "+fmtNum(1000*x,0)+". Een sterkere euro maakt een vakantie of aankoop in dollars goedkoper.";
+  }
+  if(key==="btc"){
+    if(!btc||btc.change24==null)return null;
+    var move=Math.round(1000*btc.change24/100);
+    return "€ 1.000 in Bitcoin werd in 24 uur ongeveer "+(move>=0?fmtEur(move)+" meer":fmtEur(Math.abs(move))+" minder")+" waard ("+(btc.change24>=0?"+":"")+fmtNum(btc.change24,1)+"%). Dat laat zien hoe hard crypto kan schommelen.";
+  }
+  if(key==="usSP500"||key==="usNasdaq"){
+    var l=lastPoint(s[key]),p=prevPoint(s[key]);if(!l||!p||!p.v)return null;
+    var pct=(l.v/p.v-1)*100;
+    return "€ 1.000 dat deze index volgde veranderde sinds de vorige meting met ongeveer "+(pct>=0?"+":"")+fmtEur(1000*pct/100)+" ("+(pct>=0?"+":"")+fmtNum(pct,1)+"%), vóór kosten en belasting.";
+  }
+  if(key==="buffett"){
+    var r=buffettScore(s,btc);if(r.score==null)return null;
+    return "De stemming staat op "+Math.round(r.score)+" van 100 ("+buffettZone(r.score).label.toLowerCase()+"). Gebruik dit als thermometer voor de markt, niet als signaal om iets te kopen of verkopen.";
+  }
+  return null;
+}
+function trafficDefs(){
+  var s=cache.series||{},btc=cache.btc,huis=yoyChange(s.nlHuisIndex);
+  /* Drempels: groen = gezond, oranje = opletten, rood = probleem. */
+  return [
+    {label:"Inflatie NL",value:seriesVal(s.nlInflatie),fmt:function(x){return fmtNum(x,1)+" %";},light:function(x){return x<=2.5?"green":x<=4?"orange":"red";},why:function(x){return x<=2.5?"Dicht bij het ECB-doel van 2%.":x<=4?"Boven het doel; je geld verliest sneller waarde.":"Hoog; koopkracht staat stevig onder druk.";}},
+    {label:"ECB-rente",value:seriesVal(s.euRente),fmt:function(x){return fmtNum(x,2)+" %";},light:function(x){return x>=1.5&&x<=3?"green":x<=4.5?"orange":"red";},why:function(x){return x<1.5?"Laag: lenen goedkoop, sparen levert weinig op.":x<=3?"In een rustige zone voor sparen en lenen.":x<=4.5?"Aan de hoge kant: lenen en hypotheken voelen dit.":"Hoog: lenen is duur en remt de economie.";}},
+    {label:"Werkloosheid NL",value:seriesVal(s.nlWerkloos),fmt:function(x){return fmtNum(x,1)+" %";},light:function(x){return x<=4?"green":x<=6?"orange":"red";},why:function(x){return x<=4?"Laag; de arbeidsmarkt is krap.":x<=6?"Loopt op; de economie koelt mogelijk af.":"Hoog; veel mensen vinden geen werk.";}},
+    {label:"Huizenprijzen NL (jaar)",value:huis,fmt:function(x){return (x>=0?"+":"")+fmtNum(x,1)+" %";},light:function(x){return x>=-2&&x<=5?"green":x>=-5&&x<=10?"orange":"red";},why:function(x){return x>10?"Stijgen erg hard; kopen wordt snel duurder.":x<-5?"Dalen hard; huiseigenaren verliezen waarde.":x>5?"Stijgen stevig; starters voelen dit.":"Bewegen in een rustiger tempo.";}},
+    {label:"Consumentenvertrouwen NL",value:seriesVal(s.nlVertrouwen),fmt:function(x){return fmtNum(x,0);},light:function(x){return x>=-10?"green":x>=-30?"orange":"red";},why:function(x){return x>=-10?"Relatief positief voor Nederlandse begrippen.":x>=-30?"Meer pessimisten dan optimisten.":"Erg somber; mensen houden de hand op de knip.";}},
+    {label:"Bitcoin (24 uur)",value:btc?btc.change24:null,fmt:function(x){return (x>=0?"+":"")+fmtNum(x,1)+" %";},light:function(x){return Math.abs(x)<=3?"green":Math.abs(x)<=7?"orange":"red";},why:function(x){return Math.abs(x)<=3?"Rustige dag voor crypto.":Math.abs(x)<=7?"Stevige beweging; crypto blijft grillig.":"Extreme beweging in één dag.";}}
+  ];
+}
+function trafficCard(){
+  var defs=trafficDefs(),counts={green:0,orange:0,red:0,known:0};
+  var rows=defs.map(function(d){
+    var known=d.value!=null&&!isNaN(d.value),light=known?d.light(d.value):"grey";
+    if(known){counts[light]++;counts.known++;}
+    return '<div class="traffic-row"><div class="traffic-main"><span class="light '+light+'" aria-hidden="true"></span><div><div class="traffic-name">'+esc(d.label)+'</div><div class="traffic-detail">'+esc(known?d.why(d.value):"Nog geen data opgehaald.")+'</div></div></div><div class="traffic-value">'+esc(known?d.fmt(d.value):"—")+"</div></div>";
+  }).join("");
+  var lead=!counts.known?"De cijfers laden nog; zodra ze binnen zijn zie je hier in één oogopslag hoe de economie ervoor staat.":
+    counts.red>=3?"Meerdere seinen staan op rood. De economie heeft het zwaar; kijk vooral naar inflatie, rente en werkloosheid.":
+    counts.red>=1?"Er is minstens één rood sein. Niet alles is slecht, maar dit vraagt aandacht.":
+    counts.orange>=3?"Geen rood, wel meerdere oranje seinen. De economie draait, maar er zijn duidelijke aandachtspunten.":
+    counts.green>=4?"De meeste seinen staan op groen. De economie oogt in de basis gezond.":
+    "Een gemengd beeld: sommige cijfers zijn gezond, andere vragen aandacht.";
+  return '<div class="card insight-card"><h2>Economie in één oogopslag</h2><p class="insight-lead">'+esc(lead)+"</p>"+rows+'<p class="insight-note">Verkeerslichten zijn een hulpmiddel op basis van vaste drempels in de app. Context, geen financieel advies.</p></div>';
+}
+function changeDefs(){
+  return [
+    {key:"nlInflatie",label:"Inflatie NL",weight:100,threshold:.1,dec:1,unit:" %"},
+    {key:"euRente",label:"ECB-rente",weight:95,threshold:.01,dec:2,unit:" %"},
+    {key:"usRente",label:"Fed-rente",weight:90,threshold:.01,dec:2,unit:" %"},
+    {key:"usInflatie",label:"Inflatie VS",weight:85,threshold:.1,dec:1,unit:" %"},
+    {key:"nlVertrouwen",label:"Consumentenvertrouwen NL",weight:75,threshold:1,dec:0,unit:""},
+    {key:"nlWerkloos",label:"Werkloosheid NL",weight:70,threshold:.1,dec:1,unit:" %"},
+    {key:"nlHuisIndex",label:"Huizenprijsindex NL",weight:65,threshold:.2,dec:1,unit:""},
+    {key:"eurUsd",label:"EUR/USD",weight:45,threshold:.002,dec:4,unit:""}
+  ];
+}
+function changesCard(){
+  var s=cache.series||{},items=[];
+  changeDefs().forEach(function(d){
+    var l=lastPoint(s[d.key]),p=prevPoint(s[d.key]);if(!l||!p)return;
+    var diff=l.v-p.v;if(Math.abs(diff)<d.threshold)return;
+    items.push({label:d.label,from:p.v,to:l.v,diff:diff,dec:d.dec,unit:d.unit,period:l.p,score:d.weight+Math.min(30,Math.abs(diff)/d.threshold)});
+  });
+  if(cache.btc&&cache.btc.change24!=null&&Math.abs(cache.btc.change24)>=1){
+    items.push({label:"Bitcoin",from:null,to:cache.btc.eur,diff:cache.btc.change24,dec:1,unit:" %",period:null,score:80+Math.min(30,Math.abs(cache.btc.change24)),btc:true});
+  }
+  items.sort(function(a,b){return b.score-a.score;});
+  items=items.slice(0,5);
+  var hasData=Object.keys(s).length||cache.btc;
+  var body;
+  if(items.length){
+    body=items.map(function(it){
+      var detail=it.btc?"Laatste 24 uur · nu "+fmtEur(it.to):"Van "+fmtNum(it.from,it.dec)+it.unit+" naar "+fmtNum(it.to,it.dec)+it.unit+" · "+periodLabel(it.period);
+      return '<div class="change-row"><div><div class="change-name">'+esc(it.label)+'</div><div class="change-detail">'+esc(detail)+'</div></div><div class="change-delta '+(it.diff>0?"up":"down")+'">'+(it.diff>0?"▲ +":"▼ ")+fmtNum(it.diff,it.dec)+it.unit+"</div></div>";
+    }).join("");
+  }else{
+    body='<p class="muted">'+(hasData?"Geen grote bewegingen sinds de vorige meting. De belangrijkste cijfers zijn vrijwel gelijk gebleven.":"De cijfers laden nog; daarna zie je hier alleen de belangrijkste veranderingen.")+"</p>";
+  }
+  return '<div class="card insight-card"><h2>Wat is er veranderd?</h2>'+body+'<p class="insight-note">Alleen de belangrijkste bewegingen sinds de vorige meting, gesorteerd op belang.</p></div>';
+}
+function relationsCard(){
+  var s=cache.series||{};
+  var rente=seriesVal(s.euRente),renteDir=dirWord(s.euRente),infl=seriesVal(s.nlInflatie),inflDir=dirWord(s.nlInflatie);
+  var huis=yoyChange(s.nlHuisIndex),vert=seriesVal(s.nlVertrouwen),vertDir=dirWord(s.nlVertrouwen),werk=seriesVal(s.nlWerkloos);
+  var rows=[];
+  if(rente!=null){
+    rows.push({flow:["ECB-rente "+fmtNum(rente,2)+"%"+(renteDir?" ("+renteDir+")":""),"hypotheekrente beweegt vaak mee",huis==null?"huizenprijzen reageren vertraagd":"huizenprijzen NL "+(huis>=0?"+":"")+fmtNum(huis,1)+"% per jaar"],
+      text:"Als de rente stijgt, wordt lenen duurder en koelt de huizenmarkt meestal af. Daalt de rente, dan kunnen kopers meer lenen en stijgen prijzen vaak weer. Het effect loopt maanden achter."});
+  }
+  if(infl!=null){
+    rows.push({flow:["Inflatie NL "+fmtNum(infl,1)+"%"+(inflDir?" ("+inflDir+")":""),infl>2.5?"ECB houdt rente eerder hoog":"ECB krijgt ruimte om rente te verlagen","sparen levert meer op, lenen blijft duurder"],
+      text:infl>2.5?"Zolang de inflatie duidelijk boven 2% zit, wil de ECB afkoelen. Dat helpt spaarders, maar maakt hypotheken en leningen duurder.":"Als de inflatie richting 2% zakt, hoeft de ECB minder hard te remmen. Dan kan de rente omlaag, wat lenen goedkoper maakt."});
+  }
+  if(vert!=null){
+    rows.push({flow:["Vertrouwen NL "+fmtNum(vert,0)+(vertDir?" ("+vertDir+")":""),vert<0?"mensen stellen aankopen eerder uit":"mensen geven makkelijker uit",werk==null?"bedrijven voelen dat in omzet":"werkloosheid NL "+fmtNum(werk,1)+"%"],
+      text:"Vertrouwen werkt door naar winkels, horeca en huizen. Blijft het lang laag, dan kunnen bedrijven minder verkopen en later minder mensen aannemen."});
+  }
+  if(!rows.length)return "";
+  return '<div class="card insight-card"><h2>Verbanden: waarom beweegt het?</h2>'+rows.map(function(r){
+    return '<div class="relation"><div class="relation-flow">'+r.flow.map(function(x,i){return (i?'<span class="relation-arrow">→</span>':"")+'<span class="relation-chip">'+esc(x)+"</span>";}).join("")+"</div><p>"+esc(r.text)+"</p></div>";
+  }).join("")+'<p class="insight-note">Verbanden zijn de gebruikelijke richting in de economie, geen garantie. Context, geen financieel advies.</p></div>';
+}
+function compareSentences(){
+  var s=cache.series||{},out=[];
+  var nlI=seriesVal(s.nlInflatie),euI=seriesVal(s.euInflatie),usI=seriesVal(s.usInflatie);
+  if(nlI!=null&&euI!=null&&usI!=null){
+    var arr=[["Nederland",nlI],["de eurozone",euI],["de VS",usI]].sort(function(a,b){return b[1]-a[1];});
+    out.push("<b>"+arr[0][0]+"</b> heeft de hoogste inflatie ("+fmtNum(arr[0][1],1)+"%), <b>"+arr[2][0]+"</b> de laagste ("+fmtNum(arr[2][1],1)+"%). Nederland zit op "+fmtNum(nlI,1)+"%.");
+  }else if(nlI!=null&&euI!=null){
+    out.push("De inflatie in <b>Nederland</b> ("+fmtNum(nlI,1)+"%) is "+(nlI>euI?"hoger dan":nlI<euI?"lager dan":"gelijk aan")+" die in <b>de eurozone</b> ("+fmtNum(euI,1)+"%).");
+  }
+  var nlW=seriesVal(s.nlWerkloos),usW=seriesVal(s.usWerkloos);
+  if(nlW!=null&&usW!=null){
+    out.push("De werkloosheid is in <b>Nederland</b> ("+fmtNum(nlW,1)+"%) "+(nlW<usW?"lager dan":nlW>usW?"hoger dan":"gelijk aan")+" die in <b>de VS</b> ("+fmtNum(usW,1)+"%).");
+  }
+  var euR=seriesVal(s.euRente),usR=seriesVal(s.usRente);
+  if(euR!=null&&usR!=null){
+    out.push("De <b>Fed-rente</b> ("+fmtNum(usR,2)+"%) staat "+(usR>euR?"boven":usR<euR?"onder":"gelijk aan")+" de <b>ECB-rente</b> ("+fmtNum(euR,2)+"%). Dat renteverschil beïnvloedt ook de euro-dollar koers.");
+  }
+  return out;
+}
+function compareSentencesCard(){
+  var sentences=compareSentences();
+  if(!sentences.length)return "";
+  return '<div class="card insight-card"><h2>Vergelijk in één zin</h2>'+sentences.map(function(x){return '<p class="compare-sentence">'+x+"</p>";}).join("")+'<p class="insight-note">Automatisch samengevat uit de geladen cijfers van Nederland, de eurozone en de VS.</p></div>';
+}
 function renderOverview(){
   var s=cache.series,btc=cache.btc;
   var btcSeries=btc&&btc.points?ranged({label:"Bitcoin",points:btc.points}):null;
   var btcChart=btcSeries&&btcSeries.points.length>=2?chartSvg([btcSeries],64):'<div class="empty">'+(rangeDays()>365?"BTC-historie gratis tot 1 jaar":"Nog geen BTC-historie")+"</div>";
-  var btcCard='<div class="kpi">'+infoBtn("btc")+'<div class="lbl">Bitcoin (live)</div><div class="val">'+(btc&&btc.eur?fmtEur(btc.eur):"—")+'</div><div class="sub">'+(btc&&btc.eur?('<span class="'+(btc.change24>=0?"up":"down")+'">'+(btc.change24>=0?"▲":"▼")+" "+fmtNum(Math.abs(btc.change24),1)+"%</span> laatste 24 uur"):"Nog geen koers")+"</div>"+btcChart+"</div>";
+  var btcCard='<div class="kpi">'+infoBtn("btc")+'<div class="lbl">Bitcoin (live)</div><div class="val">'+(btc&&btc.eur?fmtEur(btc.eur):"—")+'</div><div class="sub">'+(btc&&btc.eur?('<span class="'+(btc.change24>=0?"up":"down")+'">'+(btc.change24>=0?"▲":"▼")+" "+fmtNum(Math.abs(btc.change24),1)+"%</span> laatste 24 uur"):"Nog geen koers")+"</div>"+(meaningFor("btc")?'<div class="meaning"><b>Voor jou:</b> '+esc(meaningFor("btc"))+"</div>":"")+btcChart+"</div>";
   document.getElementById("overview-grid").innerHTML=
-    kpiCard(s.nlInflatie||{label:"Inflatie NL"},true,"nlInflatie")+buffettCard()+
+    changesCard()+
+    kpiCard(s.nlInflatie||{label:"Inflatie NL"},true,"nlInflatie")+buffettCard()+trafficCard()+
     kpiCard(s.euRente||{label:"ECB-rente"},false,"euRente")+kpiCard(s.usRente||{label:"Fed-rente (VS)"},false,"usRente")+
     kpiCard(s.usInflatie||{label:"Inflatie VS"},false,"usInflatie")+kpiCard(s.nlVertrouwen||{label:"Consumentenvertrouwen NL"},false,"nlVertrouwen")+
     kpiCard(s.nlHuisIndex||{label:"Huizenprijsindex NL"},false,"nlHuisIndex")+btcCard+
-    kpiCard(s.eurUsd||{label:"EUR/USD"},false,"eurUsd")+kpiCard(s.usSP500||{label:"S&P 500"},false,"usSP500");
+    kpiCard(s.eurUsd||{label:"EUR/USD"},false,"eurUsd")+kpiCard(s.usSP500||{label:"S&P 500"},false,"usSP500")+
+    compareSentencesCard()+relationsCard();
   var note=document.getElementById("cache-note");
   note.innerHTML=cache.ts?'<p class="muted">Laatst bijgewerkt op '+new Date(cache.ts).toLocaleString("nl-NL")+". Macrocijfers komen maandelijks uit; koersen zijn live.</p>":"";
 }
@@ -867,6 +1069,7 @@ function compareCard(title,list,normalize,note,key){
 function renderCompare(){
   var s=cache.series;
   document.getElementById("compare-list").innerHTML=
+    compareSentencesCard()+
     compareCard("Inflatie: NL vs eurozone vs VS",[s.nlInflatie,s.euInflatie,s.usInflatie],false,"Jaarverandering in %. De VS loopt vaak voor: daalt de Amerikaanse inflatie al, dan volgt Europa meestal later.","cmpInflatie")+
     compareCard("Beleidsrente: ECB vs Fed",[s.euRente,s.usRente],false,"De Fed beweegt meestal eerst; de ECB volgt met vertraging.","cmpRente")+
     compareCard("Consumentenvertrouwen: NL vs VS",[s.nlVertrouwen,s.usVertrouwen],true,"Let op: de schalen verschillen. Nederland is een saldo van -100 tot +100, de VS (Michigan) is een index rond 100. Daarom zijn beide lijnen op hun eigen schaal getekend; vergelijk de richting, niet de hoogte.","cmpVertrouwen")+
@@ -900,13 +1103,13 @@ function refreshPrices(manual){
   var jobs=[];
   if(ids.length){
     jobs.push(fetchJson("https://api.coingecko.com/api/v3/simple/price?ids="+encodeURIComponent(ids.join(","))+"&vs_currencies=eur")
-      .then(function(j){crypto.forEach(function(p){var id=COIN_IDS[p.name.toUpperCase()]||p.name.toLowerCase();if(j[id])livePrices[p.id]=j[id].eur;});})
+      .then(function(j){crypto.forEach(function(p){var id=COIN_IDS[p.name.toUpperCase()]||p.name.toLowerCase();if(j[id]){livePrices[p.id]=j[id].eur;livePriceTimes[p.id]=Date.now();}});})
       .catch(function(){}));
   }
   if(settings.twelveKey){
     positions.filter(function(p){return p.type==="stock";}).forEach(function(p){
       jobs.push(fetchJson("https://api.twelvedata.com/price?symbol="+encodeURIComponent(p.name.toUpperCase())+"&apikey="+encodeURIComponent(settings.twelveKey))
-        .then(function(j){if(j.price)livePrices[p.id]=parseFloat(j.price);}).catch(function(){}));
+        .then(function(j){if(j.price){livePrices[p.id]=parseFloat(j.price);livePriceTimes[p.id]=Date.now();}}).catch(function(){}));
     });
   }
   return Promise.allSettled(jobs).then(function(){renderPositions();if(manual)toast("✅ Koersen ververst");});
@@ -916,21 +1119,22 @@ function renderPositions(){
   var list=document.getElementById("positions-list"),tot=document.getElementById("positions-total");
   if(!list)return;
   if(!positions.length){list.innerHTML="";tot.textContent="Nog geen posities. Voeg er hieronder een toe.";return;}
-  var totalVal=0,totalCost=0,rows=positions.map(function(p){
+  var totalVal=0,totalCost=0;
+  var rows=positions.map(function(p){
     var price=posPrice(p),val=price!=null?price*p.amount:null,cost=p.buy*p.amount;
     if(val!=null){totalVal+=val;totalCost+=cost;}
-    var pl=val!=null?val-cost:null,plPct=cost?pl/cost*100:null;
-    return{p:p,price:price,val:val,pl:pl,plPct:plPct};
+    return{p:p,price:price,val:val,pl:val!=null?val-cost:null,plPct:val!=null&&cost?(val-cost)/cost*100:null};
   });
   list.innerHTML=rows.map(function(r){
     var share=totalVal&&r.val!=null?r.val/totalVal*100:0;
-    return '<div class="item"><div class="row"><div><b>'+esc(r.p.name.toUpperCase())+'</b> <span class="meta">'+fmtNum(r.p.amount,4)+" stuks · gekocht voor "+fmtEur(r.p.buy)+'</span><div class="meta">Koers: '+(r.price!=null?fmtEur(r.price)+(livePrices[r.p.id]!=null?" (live)":" (handmatig)"):"onbekend — vul een handmatige koers in of een API-sleutel")+"</div></div>"+
+    var priceTxt=r.price==null?"onbekend — vul een handmatige koers of API-sleutel in":fmtEur(r.price)+(livePrices[r.p.id]!=null?" (live)":" (handmatig)");
+    return '<div class="item"><div class="row"><div><b>'+esc(r.p.name.toUpperCase())+'</b> <span class="meta">'+fmtNum(r.p.amount,4)+" stuks · gekocht voor "+fmtEur(r.p.buy)+'</span><div class="meta">Koers: '+priceTxt+"</div></div>"+
       '<button class="del" onclick="removePosition(\''+r.p.id+'\')" aria-label="Verwijderen">✕</button></div>'+
       '<div class="meta" style="font-size:14px;color:var(--text)">Waarde: <b>'+fmtEur(r.val)+'</b>'+(r.pl!=null?' · <span class="'+(r.pl>=0?"up":"down")+'">'+(r.pl>=0?"+":"")+fmtEur(r.pl)+" ("+fmtNum(r.plPct,1)+"%)</span>":"")+" · "+fmtNum(share,1)+"% van totaal</div>"+
       '<div class="bar"><i style="width:'+share.toFixed(1)+'%"></i></div></div>';
   }).join("");
-  var tpl=totalVal-totalCost;
-  tot.innerHTML="Totale waarde: <b style='color:var(--gold2);font-size:28px;letter-spacing:-.5px'>"+fmtEur(totalVal)+"</b><br>Winst/verlies: <span class='"+(tpl>=0?"up":"down")+"'><b>"+(tpl>=0?"+":"")+fmtEur(tpl)+(totalCost?" ("+fmtNum(tpl/totalCost*100,1)+"%)":"")+"</b></span> · ingelegd "+fmtEur(totalCost);
+  var totalPl=totalVal-totalCost;
+  tot.innerHTML="Totale waarde: <b>"+fmtEur(totalVal||null)+"</b>"+(totalCost?' · <span class="'+(totalPl>=0?"up":"down")+'">'+(totalPl>=0?"+":"")+fmtEur(totalPl)+" ("+fmtNum(totalCost?totalPl/totalCost*100:0,1)+"%)</span>":"");
 }
 function addPosition(){
   var name=document.getElementById("pos-name").value.trim();
