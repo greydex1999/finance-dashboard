@@ -263,7 +263,7 @@ section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
 <section class="tab active" id="tab-overzicht">
   <div id="cache-note"></div>
   <div class="grid" id="overview-grid"><div class="empty">Cijfers laden…</div></div>
-  <p class="version">Versie 6 · 30 december 2026</p>
+  <p class="version">Versie 7 · 31 december 2026</p>
   <button class="btn" onclick="refreshAll(true)">↻ Ververs cijfers</button>
   <p class="muted" style="margin-top:14px">Cijfers van CBS, ECB, FRED via MacroRadar en CoinGecko. Geen financieel advies.</p>
 </section>
@@ -460,11 +460,11 @@ usSP500:{t:"S&P 500",w:"De 500 grootste beursgenoteerde bedrijven van de VS in �
 usNasdaq:{t:"Nasdaq Composite",w:"Een Amerikaanse beursindex met veel technologiebedrijven, zoals Apple, Microsoft en Nvidia. Gevoeliger voor rente en groeiverwachtingen dan de S&P 500.",r:"Stijgt de Nasdaq hard, dan zijn beleggers optimistisch over tech en groei. Bij rentestijgingen daalt hij vaak harder dan de S&P 500, omdat toekomstige winsten dan minder waard worden. Vergelijk de twee om te zien of tech voor- of achterloopt.",s:"Bron: FRED, dagelijks (in de app als maandstand)."},
 eurUsd:{t:"EUR/USD",w:"Hoeveel dollar je krijgt voor 1 euro. Bij 1,10 is één euro 1,10 dollar waard.",r:"Stijgt EUR/USD, dan wordt de euro sterker: Amerikaanse producten en vakanties worden goedkoper, maar Europese export wordt duurder. Daalt hij, dan is het andersom. De koers beweegt vooral door het renteverschil tussen de Fed en de ECB.",s:"Bron: ECB, dagelijkse referentiekoers (geen handelskoers)."},
 btc:{t:"Bitcoin (live)",w:"De actuele prijs van één bitcoin in euro's, plus de verandering in de laatste 24 uur.",r:"Bitcoin beweegt veel heftiger dan aandelen: 5% op een dag is normaal. Hij volgt vaak het risicosentiment: als beleggers optimistisch zijn en de rente daalt, stijgt hij meestal mee, en andersom. Kijk naar de trend over weken, niet naar één dag.",s:"Bron: CoinGecko, live (ververst bij het openen en met de ververs-knop)."},
-pmi:{t:"PMI (inkoopmanagersindex)",w:"Een maandelijkse enquête onder inkoopmanagers van bedrijven: groeit of krimpt de bedrijvigheid? Boven 50 betekent groei, onder 50 krimp. Het is een van de vroegste signalen over de economie.",r:"Boven 52 = stevige groei, tussen 49 en 51 = vrijwel stilstand, onder 49 = krimp en recessierisico. De PMI komt eerder uit dan de meeste andere cijfers, dus de markt let er scherp op.",s:"PMI-data van S&P Global (eurozone) en ISM (VS) is gelicenseerd en niet gratis zonder sleutel vanuit een browser op te halen. Daarom toont de app hier eerlijk nog geen cijfer in plaats van een verzonnen waarde."},
+dollarIndex:{t:"Amerikaanse dollarindex",w:"Hoe sterk de dollar is tegenover een mandje valuta van de belangrijkste handelspartners van de VS. 100 is het niveau van januari 2006; daarboven is de dollar sterker dan toen. Dit vervangt de PMI, waarvan de data gelicenseerd is en niet gratis in de browser laadt.",r:"Onder 110 is de dollar relatief rustig, tussen 110 en 125 is hij sterk en boven 125 erg sterk. Een sterke dollar maakt import, energie en vakanties in dollars voor ons duurder en zet druk op landen met dollarschulden. Een zwakkere dollar geeft juist lucht.",s:"Bron: Federal Reserve via FRED/MacroRadar (DTWEXBGS, brede dollarindex), dagelijks."},
 yieldCurve:{t:"Rentecurve VS (10 jaar min 2 jaar)",w:"Het verschil tussen de Amerikaanse rente op 10 jaar en die op 2 jaar. Normaal is lang lenen duurder dan kort, dus staat dit cijfer boven nul.",r:"Wordt het verschil negatief (een omgekeerde rentecurve), dan volgde historisch vaak binnen 1 tot 2 jaar een recessie. Boven +0,5 procentpunt is gezond, tussen 0 en +0,5 is het opletten, onder 0 is het recessiesignaal. Het is een waarschuwing, geen voorspelling met datum.",s:"Bron: FRED via MacroRadar (T10Y2Y), dagelijks."},
 brent:{t:"Olieprijs Brent",w:"De prijs van een vat Brent-olie in dollars, de belangrijkste oliebenchmark voor Europa. Energie raakt bijna alles: transport, voedsel, verwarming en productie.",r:"Stijgt Brent hard, dan volgt inflatie meestal en houden centrale banken de rente eerder hoog. Daalt hij hard, dan kan dat wijzen op een afkoelende wereldeconomie. Tussen $50 en $85 is historisch een rustige zone; boven $110 wordt energie echt duur.",s:"Bron: EIA via FRED/MacroRadar (DCOILBRENTEU), dagelijks, in dollars per vat."},
 gold:{t:"Goudprijs",w:"De prijs van goud per troy ounce (31,1 gram) in euro's. Goud is de klassieke veilige haven: als beleggers bang worden, kopen ze goud.",r:"Stijgt goud hard terwijl aandelen dalen, dan vluchten beleggers naar veiligheid. Een rustige stijging is normaal; meer dan ongeveer 35% in een jaar wijst op stevige angst of inflatievrees. Goud levert geen rente of dividend, dus het draait puur om vertrouwen.",s:"Bron: CoinGecko, PAX Gold (1 token = 1 troy ounce fysiek goud), volgt de goudprijs nauw. Live, historie tot 1 jaar."},
-vix:{t:"VIX (angstindex)",w:"De VIX meet hoeveel schommeling de Amerikaanse aandelenmarkt de komende maand verwacht, afgeleid uit optieprijzen. Het is de bekendste angstmeter van de beurs.",r:"Onder 15 tot 20 is rustig, tussen 20 en 30 is de markt nerveus, boven 30 is er paniek. Buffett-achtige beleggers worden bij een hoge VIX juist wakker: angst maakt aandelen goedkoper. Een lage VIX betekent juist dat iedereen ontspannen is.",s:"VIX-data van Cboe is gelicenseerd en niet gratis zonder sleutel vanuit een browser op te halen (MacroRadar mag de reeks niet herverdelen). Daarom toont de app hier eerlijk nog geen cijfer in plaats van een verzonnen waarde."},
+expInflatie:{t:"Verwachte inflatie (10 jaar)",w:"Hoeveel inflatie de obligatiemarkt de komende 10 jaar gemiddeld per jaar verwacht, afgeleid uit het verschil tussen gewone Amerikaanse staatsleningen en inflatiebeschermde leningen. Dit vervangt de VIX, waarvan de data gelicenseerd is en niet gratis in de browser laadt.",r:"Tussen 1,5% en 2,5% zit de verwachting rustig rond het doel van 2% van centrale banken. Tussen 1% en 3% is het opletten. Boven 3% vreest de markt blijvend hoge inflatie; onder 1% vreest hij juist stilstand of dalende prijzen.",s:"Bron: FRED via MacroRadar (T10YIE, 10-jaars breakeven-inflatie), dagelijks."},
 buffett:{t:"Buffett-meter: angst & hebzucht",w:"Eén score van 0 tot 100 die samenvat hoe bang of hebzuchtig de markt aanvoelt. 0 is extreme angst, 100 is extreme hebzucht. De meter is geïnspireerd op Warren Buffett: wees bang als anderen hebzuchtig zijn, en hebzuchtig als anderen bang zijn.",r:"De score is opgebouwd uit cijfers die al in deze app staan: consumentenvertrouwen NL (25%), inflatie NL/VS (20%), ECB- en Fed-rente (20%), Bitcoin-beweging (20%), huizenprijsontwikkeling NL (10%) en werkloosheid NL/VS (5%). Elk onderdeel wordt omgerekend naar 0 tot 100 en gewogen. Ontbreekt een cijfer, dan telt het niet mee en wordt het gewicht verdeeld over de rest. Onder de meter zie je per onderdeel de bijdrage. Dit is context om rustig naar de markt te kijken, geen financieel advies en geen koop- of verkoopsignaal.",s:"Bronnen: CBS, ECB, FRED via MacroRadar en CoinGecko. De weging en grenzen staan in de app-code en zijn een hulpmiddel, geen officiële index."},
 cmpInflatie:{t:"Vergelijking: inflatie",w:"De inflatie (prijsstijging per jaar) van Nederland, de eurozone en de VS in één grafiek.",r:"Alle drie hebben hetzelfde doel: rond de 2%. De VS loopt vaak voor: daalt de Amerikaanse lijn al terwijl Europa nog hoog staat, dan volgt Europa meestal later. Wie het eerst bij 2% is, kan het eerst de rente verlagen.",s:"Bronnen: CBS, ECB/Eurostat en FRED, maandelijks."},
 cmpRente:{t:"Vergelijking: beleidsrente",w:"De rente van de ECB (eurozone) en de Fed (VS) naast elkaar.",r:"De Fed beweegt meestal eerst en de ECB volgt met vertraging. Een groot verschil tussen beide beïnvloedt ook de EUR/USD-koers: hogere rente in de VS trekt geld naar de dollar. Let op wie als eerste draait van verhogen naar verlagen, of andersom.",s:"Bronnen: ECB en FRED."},
@@ -792,6 +792,8 @@ function macroRadarSeries(id,limit){
 function fetchWorld(){
   var jobs=[
     macroRadarSeries("T10Y2Y").then(function(pts){if(pts.length)cache.series.wYield={label:"Rentecurve VS (10J-2J)",unit:"pp",dec:2,source:"FRED via MacroRadar",note:"negatief = historisch recessiesignaal",points:pts};}),
+    macroRadarSeries("DTWEXBGS").then(function(pts){if(pts.length)cache.series.wDollar={label:"Amerikaanse dollarindex",dec:1,source:"Federal Reserve via MacroRadar",note:"januari 2006 = 100",points:pts};}),
+    macroRadarSeries("T10YIE").then(function(pts){if(pts.length)cache.series.wExpInfl={label:"Verwachte inflatie (10 jaar)",unit:"%",dec:2,source:"FRED via MacroRadar",note:"marktverwachting per jaar",points:pts};}),
     macroRadarSeries("DCOILBRENTEU").then(function(pts){if(pts.length)cache.series.wBrent={label:"Olieprijs Brent",unit:"$",dec:2,source:"EIA via MacroRadar",note:"dollars per vat",points:pts};}),
     fetchJson("https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=eur,usd&include_24hr_change=true")
       .then(function(j){cache.gold=cache.gold||{};cache.gold.eur=j["pax-gold"].eur;cache.gold.usd=j["pax-gold"].usd;cache.gold.change24=j["pax-gold"].eur_24h_change;cache.gold.ts=Date.now();}),
@@ -964,8 +966,14 @@ function meaningFor(key){
     var gram=x/31.1035;
     return "Eén gram goud is nu ongeveer "+fmtEur(gram)+". Stijgt goud hard, dan zijn beleggers bang en zoeken ze veiligheid; dat zegt vaak meer over angst dan over goud zelf.";
   }
-  if(key==="pmi")return "Boven 50 groeit de economie, onder 50 krimpt hij. Zodra er een gratis bron zonder sleutel is, verschijnt het cijfer hier automatisch.";
-  if(key==="vix")return "Onder 20 is de beurs rustig, boven 30 is er paniek. Zodra er een gratis bron zonder sleutel is, verschijnt het cijfer hier automatisch.";
+  if(key==="dollarIndex"){
+    x=v("wDollar");if(x==null)return null;
+    return x>125?"De dollar is erg sterk ("+fmtNum(x,1)+"). Dat maakt alles wat in dollars wordt afgerekend duurder voor ons: olie, import en een vakantie in de VS.":x>=110?"De dollar is sterk ("+fmtNum(x,1)+"). Import en energie in dollars voel je daardoor in je portemonnee.":"De dollar is relatief rustig ("+fmtNum(x,1)+"). Dat maakt import en een vakantie in dollars goedkoper.";
+  }
+  if(key==="expInflatie"){
+    x=v("wExpInfl");if(x==null)return null;
+    return "De markt verwacht de komende 10 jaar gemiddeld "+fmtNum(x,2)+"% inflatie per jaar. "+(x>=1.5&&x<=2.5?"Dat zit rustig rond het doel van 2%: geen inflatie-uitbarsting verwacht.":x>3?"Dat is hoog: beleggers vrezen dat prijzen hard blijven stijgen.":x<1?"Dat is erg laag: de markt vreest stilstand of dalende prijzen.":"Dat vraagt aandacht, maar is nog geen alarm.");
+  }
   if(key==="buffett"){
     var r=buffettScore(s,btc);if(r.score==null)return null;
     return "De stemming staat op "+Math.round(r.score)+" van 100 ("+buffettZone(r.score).label.toLowerCase()+"). Gebruik dit als thermometer voor de markt, niet als signaal om iets te kopen of verkopen.";
@@ -983,7 +991,9 @@ function trafficDefs(){
     {label:"Consumentenvertrouwen NL",value:seriesVal(s.nlVertrouwen),fmt:function(x){return fmtNum(x,0);},light:function(x){return x>=-10?"green":x>=-30?"orange":"red";},why:function(x){return x>=-10?"Relatief positief voor Nederlandse begrippen.":x>=-30?"Meer pessimisten dan optimisten.":"Erg somber; mensen houden de hand op de knip.";}},
     {label:"Bitcoin (24 uur)",value:btc?btc.change24:null,fmt:function(x){return (x>=0?"+":"")+fmtNum(x,1)+" %";},light:function(x){return Math.abs(x)<=3?"green":Math.abs(x)<=7?"orange":"red";},why:function(x){return Math.abs(x)<=3?"Rustige dag voor crypto.":Math.abs(x)<=7?"Stevige beweging; crypto blijft grillig.":"Extreme beweging in één dag.";}},
     {label:"Rentecurve VS (10J-2J)",value:seriesVal(s.wYield),fmt:function(x){return (x>=0?"+":"")+fmtNum(x,2)+" pp";},light:function(x){return x>=0.5?"green":x>=0?"orange":"red";},why:function(x){return x<0?"Omgekeerd: historisch recessiesignaal.":x<0.5?"Vlak; de markt verwacht afkoeling.":"Gezonde stand, lang lenen is duurder dan kort.";}},
-    {label:"Olieprijs Brent",value:seriesVal(s.wBrent),fmt:function(x){return "$ "+fmtNum(x,0);},light:function(x){return x>=50&&x<=85?"green":x<=110&&x>=35?"orange":"red";},why:function(x){return x>110?"Energie is duur; inflatie krijgt wind mee.":x>85?"Aan de hoge kant voor pomp en energierekening.":x<35?"Erg goedkoop; kan wijzen op zwakke vraag.":"In een historisch rustige zone.";}}
+    {label:"Olieprijs Brent",value:seriesVal(s.wBrent),fmt:function(x){return "$ "+fmtNum(x,0);},light:function(x){return x>=50&&x<=85?"green":x<=110&&x>=35?"orange":"red";},why:function(x){return x>110?"Energie is duur; inflatie krijgt wind mee.":x>85?"Aan de hoge kant voor pomp en energierekening.":x<35?"Erg goedkoop; kan wijzen op zwakke vraag.":"In een historisch rustige zone.";}},
+    {label:"Dollarindex",value:seriesVal(s.wDollar),fmt:function(x){return fmtNum(x,1);},light:function(x){return x<110?"green":x<=125?"orange":"red";},why:function(x){return x>125?"Erg sterke dollar; import en energie duurder.":x>=110?"Sterke dollar; dat voel je in importprijzen.":"Relatief rustige dollar.";}},
+    {label:"Verwachte inflatie (10 jaar)",value:seriesVal(s.wExpInfl),fmt:function(x){return fmtNum(x,2)+" %";},light:function(x){return x>=1.5&&x<=2.5?"green":x>=1&&x<=3?"orange":"red";},why:function(x){return x>3?"Markt vreest blijvend hoge inflatie.":x<1?"Markt vreest stilstand of prijsdalingen.":x>=1.5&&x<=2.5?"Rustig rond het doel van 2%.":"Opletten, maar geen alarm.";}}
   ];
 }
 function trafficCard(){
@@ -1013,7 +1023,9 @@ function changeDefs(){
     {key:"eurUsd",label:"EUR/USD",weight:45,threshold:.002,dec:4,unit:""},
     {key:"wYield",label:"Rentecurve VS",weight:80,threshold:.05,dec:2,unit:" pp"},
     {key:"wBrent",label:"Olieprijs Brent",weight:72,threshold:1,dec:2,unit:" $"},
-    {key:"wGold",label:"Goudprijs",weight:60,threshold:25,dec:0,unit:" €"}
+    {key:"wGold",label:"Goudprijs",weight:60,threshold:25,dec:0,unit:" €"},
+    {key:"wDollar",label:"Dollarindex",weight:68,threshold:.3,dec:1,unit:""},
+    {key:"wExpInfl",label:"Verwachte inflatie (10 jaar)",weight:78,threshold:.05,dec:2,unit:" %"}
   ];
 }
 function changesCard(){
@@ -1089,11 +1101,11 @@ function compareSentencesCard(){
 function worldDefs(){
   var s=cache.series||{},goldYoy=yoyChange(s.wGold);
   return [
-    {key:"pmi",label:"PMI inkoopmanagersindex",value:null,fmt:function(x){return fmtNum(x,1);},light:function(x){return x>=51?"green":x>=49?"orange":"red";},why:function(x){return x>50?"Boven 50: de bedrijvigheid groeit.":"Onder 50: de bedrijvigheid krimpt.";},nodata:"Nog geen data: PMI-cijfers van S&P Global en ISM zijn gelicenseerd en niet gratis zonder sleutel in de browser op te halen. Boven 50 groeit de economie, onder 50 krimpt hij."},
+    {key:"dollarIndex",label:"Amerikaanse dollarindex",series:s.wDollar,value:seriesVal(s.wDollar),fmt:function(x){return fmtNum(x,1);},light:function(x){return x<110?"green":x<=125?"orange":"red";},why:function(x){return x>125?"Erg sterke dollar: import, energie en vakanties in dollars worden duurder.":x>=110?"Sterke dollar: dat voel je in importprijzen en aan de pomp.":"Relatief rustige dollar: import en reizen in dollars zijn goedkoper.";},nodata:"Nog geen data opgehaald voor de dollarindex."},
     {key:"yieldCurve",label:"Rentecurve VS (10 jaar min 2 jaar)",series:s.wYield,value:seriesVal(s.wYield),fmt:function(x){return (x>=0?"+":"")+fmtNum(x,2)+" pp";},light:function(x){return x>=0.5?"green":x>=0?"orange":"red";},why:function(x){return x<0?"Omgekeerd: historisch volgde vaak een recessie.":x<0.5?"Vlak: de markt verwacht afkoeling, opletten.":"Gezond: lang lenen is duurder dan kort, zoals het hoort.";}},
     {key:"brent",label:"Olieprijs Brent",series:s.wBrent,value:seriesVal(s.wBrent),fmt:function(x){return "$ "+fmtNum(x,2);},light:function(x){return x>=50&&x<=85?"green":x<=110&&x>=35?"orange":"red";},why:function(x){return x>110?"Duur: energie duwt de inflatie omhoog.":x>85?"Hoog: je voelt dit aan de pomp en in je energierekening.":x<35?"Erg goedkoop: kan wijzen op een zwakke wereldeconomie.":"Rustige zone voor energieprijzen.";}},
     {key:"gold",label:"Goudprijs (per troy ounce)",series:s.wGold,value:seriesVal(s.wGold),fmt:function(x){return fmtEur(x);},light:function(){return goldYoy==null?"grey":goldYoy<=15?"green":goldYoy<=35?"orange":"red";},why:function(){return goldYoy==null?"De veilige haven van beleggers.":"In een jaar "+(goldYoy>=0?"+":"")+fmtNum(goldYoy,1)+"%. "+(goldYoy>35?"Dat wijst op stevige angst in de markt.":goldYoy>15?"Beleggers zoeken merkbaar veiligheid.":"Een rustige ontwikkeling voor de veilige haven.");}},
-    {key:"vix",label:"VIX angstindex",value:null,fmt:function(x){return fmtNum(x,1);},light:function(x){return x<20?"green":x<=30?"orange":"red";},why:function(x){return x>30?"Paniek op de beurs.":x>=20?"De markt is nerveus.":"Rustig op de beurs.";},nodata:"Nog geen data: VIX-data van Cboe is gelicenseerd en mag niet gratis zonder sleutel worden herverdeeld. Onder 20 is rustig, boven 30 is paniek."}
+    {key:"expInflatie",label:"Verwachte inflatie (10 jaar)",series:s.wExpInfl,value:seriesVal(s.wExpInfl),fmt:function(x){return fmtNum(x,2)+" %";},light:function(x){return x>=1.5&&x<=2.5?"green":x>=1&&x<=3?"orange":"red";},why:function(x){return x>3?"De markt vreest blijvend hoge inflatie.":x<1?"De markt vreest stilstand of dalende prijzen.":x>=1.5&&x<=2.5?"Rustig rond het doel van 2%: geen inflatie-uitbarsting verwacht.":"Opletten, maar nog geen alarm.";},nodata:"Nog geen data opgehaald voor de verwachte inflatie."}
   ];
 }
 function worldCard(){
@@ -1110,7 +1122,7 @@ function worldCard(){
       (known?(meaning?'<div class="meaning"><b>Voor jou:</b> '+esc(meaning)+"</div>":"")+chart:'<p class="world-nodata">'+esc(d.nodata||"Nog geen data opgehaald.")+"</p>")+
       "</div>";
   }).join("");
-  return '<div class="card insight-card"><h2>Wereldeconomie: de grote 5</h2><p class="insight-lead">De cijfers waar professionals de wereld mee monitoren: groei, recessierisico, energie, veiligheid en angst.</p>'+rows+'<p class="insight-note">Verkeerslichten op vaste drempels in de app. Context, geen financieel advies.</p></div>';
+  return '<div class="card insight-card"><h2>Wereldeconomie: de grote 5</h2><p class="insight-lead">De cijfers waar professionals de wereld mee monitoren: dollar, recessierisico, energie, veiligheid en inflatieverwachting.</p>'+rows+'<p class="insight-note">Verkeerslichten op vaste drempels in de app. Context, geen financieel advies.</p></div>';
 }
 function renderOverview(){
   var s=cache.series,btc=cache.btc;
