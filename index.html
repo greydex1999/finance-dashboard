@@ -263,7 +263,7 @@ section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
 <section class="tab active" id="tab-overzicht">
   <div id="cache-note"></div>
   <div class="grid" id="overview-grid"><div class="empty">Cijfers laden…</div></div>
-  <p class="version">Versie 10 · 2 januari 2027</p>
+  <p class="version">Versie 11 · 2 januari 2027</p>
   <button class="btn" onclick="refreshAll(true)">↻ Ververs cijfers</button>
   <p class="muted" style="margin-top:14px">Cijfers van CBS, ECB, FRED via MacroRadar en CoinGecko. Geen financieel advies.</p>
 </section>
@@ -1185,7 +1185,36 @@ function renderAll(){
 function refreshAll(manual){
   if(manual)toast("↻ Cijfers verversen…");
   return Promise.allSettled([fetchCBS(),fetchECB(),fetchFRED(),fetchBTC(),fetchWorld(),fetchNews(),refreshPrices(false)])
-    .then(function(){cache.ts=Date.now();store.set("finance-cache-v2",cache);renderAll();if(manual)toast("✅ Bijgewerkt");});
+    .then(function(){cache.ts=Date.now();store.set("finance-cache-v2",cache);renderAll();writeLifeSnapshot();if(manual)toast("✅ Bijgewerkt");});
+}
+/* Onzichtbare Life-snapshot: alleen echt berekende waarden (null als onbekend),
+   nooit API-sleutels of settings. Wordt pas geschreven na een verversing,
+   zodat een lege eerste render een eerdere snapshot niet overschrijft. */
+function lifeNum(v,dec){return (v==null||!isFinite(v))?null:Math.round(v*Math.pow(10,dec))/Math.pow(10,dec);}
+function writeLifeSnapshot(){
+  try{
+    var totalVal=0,totalCost=0,known=0;
+    (positions||[]).forEach(function(p){
+      var price=posPrice(p);
+      if(price!=null&&isFinite(price)&&isFinite(p.amount)&&isFinite(p.buy)){totalVal+=price*p.amount;totalCost+=p.buy*p.amount;known++;}
+    });
+    var hasTotal=known>0;
+    var pl=hasTotal?totalVal-totalCost:null;
+    var buff=null;
+    try{buff=buffettScore(cache.series,cache.btc).score;}catch(e){}
+    var btcEur=(cache.btc&&isFinite(cache.btc.eur)&&cache.btc.eur>0)?cache.btc.eur:null;
+    var btcChange=(cache.btc&&cache.btc.change24!=null&&isFinite(cache.btc.change24))?cache.btc.change24:null;
+    store.set("life-snapshot-finance-v1",{
+      updatedAt:new Date().toISOString(),
+      totalValue:hasTotal?lifeNum(totalVal,2):null,
+      totalCost:hasTotal?lifeNum(totalCost,2):null,
+      pl:hasTotal?lifeNum(pl,2):null,
+      plPct:(hasTotal&&totalCost)?lifeNum(pl/totalCost*100,2):null,
+      buffettScore:lifeNum(buff,1),
+      btcEur:lifeNum(btcEur,2),
+      btcChange24:lifeNum(btcChange,2)
+    });
+  }catch(e){}
 }
 /* ---------- Posities ---------- */
 var COIN_IDS={BTC:"bitcoin",ETH:"ethereum",SOL:"solana",XRP:"ripple",ADA:"cardano",DOGE:"dogecoin",DOT:"polkadot",LINK:"chainlink",LTC:"litecoin",AVAX:"avalanche-2",MATIC:"matic-network",ATOM:"cosmos",NEAR:"near",UNI:"uniswap",XLM:"stellar"};
@@ -1204,7 +1233,7 @@ function refreshPrices(manual){
         .then(function(j){if(j.price){livePrices[p.id]=parseFloat(j.price);livePriceTimes[p.id]=Date.now();}}).catch(function(){}));
     });
   }
-  return Promise.allSettled(jobs).then(function(){renderPositions();if(manual)toast("✅ Koersen ververst");});
+  return Promise.allSettled(jobs).then(function(){renderPositions();writeLifeSnapshot();if(manual)toast("✅ Koersen ververst");});
 }
 function posPrice(p){return livePrices[p.id]!=null?livePrices[p.id]:(p.manual||null);}
 function renderPositions(){
@@ -1241,7 +1270,7 @@ function addPosition(){
 }
 function removePosition(id){
   positions=positions.filter(function(p){return p.id!==id;});
-  store.set("finance-positions-v1",positions);renderPositions();
+  store.set("finance-positions-v1",positions);renderPositions();writeLifeSnapshot();
 }
 function exportPositions(){
   var blob=new Blob([JSON.stringify({app:"finance-dashboard",version:1,exportedAt:new Date().toISOString(),positions:positions},null,2)],{type:"application/json"});
@@ -1262,7 +1291,7 @@ function saveKeys(){
   settings.fredKey=document.getElementById("fred-key").value.trim();
   settings.twelveKey=document.getElementById("twelve-key").value.trim();
   store.set("finance-settings-v1",settings);toast("🔑 Sleutel(s) opgeslagen");
-  fetchFRED().then(function(){cache.ts=Date.now();store.set("finance-cache-v2",cache);renderAll();});
+  fetchFRED().then(function(){cache.ts=Date.now();store.set("finance-cache-v2",cache);renderAll();writeLifeSnapshot();});
   refreshPrices(false);
 }
 /* ---------- Tabs ---------- */
