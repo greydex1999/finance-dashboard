@@ -263,7 +263,7 @@ section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
 <section class="tab active" id="tab-overzicht">
   <div id="cache-note"></div>
   <div class="grid" id="overview-grid"><div class="empty">Cijfers laden…</div></div>
-  <p class="version">Versie 11 · 2 januari 2027</p>
+  <p class="version">Versie 12 · 2 januari 2027</p>
   <button class="btn" onclick="refreshAll(true)">↻ Ververs cijfers</button>
   <p class="muted" style="margin-top:14px">Cijfers van CBS, ECB, FRED via MacroRadar en CoinGecko. Geen financieel advies.</p>
 </section>
@@ -311,6 +311,18 @@ section.tab.sweeping .grid>*:nth-child(6){animation-delay:.41s}
     <button class="btn-ghost" onclick="exportPositions()">⬇️ Exporteer posities (JSON)</button>
     <button class="btn-ghost" onclick="document.getElementById('import-file').click()">⬆️ Importeer posities</button>
     <input type="file" id="import-file" accept="application/json" style="display:none" onchange="importPositions(event)">
+  </div>
+  <div class="card">
+    <h2>🔄 Life-dashboard synchronisatie</h2>
+    <p class="muted">Deel alleen je finance-samenvatting (totalen, Buffett-score, BTC en je posities) met je Life-dashboard. Je API-sleutels blijven altijd alleen op dit toestel en gaan nooit mee.</p>
+    <div id="life-sync-form">
+      <label for="life-sync-code">Life-code (min. 12 tekens, dezelfde als in je Life-dashboard)</label>
+      <input type="password" id="life-sync-code" placeholder="Plak hier je Life-code" autocomplete="off">
+      <button class="btn btn-green" onclick="connectLifeSync()">Koppelen</button>
+    </div>
+    <p class="muted" id="life-sync-status" role="status"></p>
+    <button class="btn-ghost" id="life-sync-disconnect" style="display:none" onclick="disconnectLifeSync()">Ontkoppelen</button>
+    <p class="muted">Ontkoppelen verbreekt alleen de koppeling op dit toestel; al gesyncte gegevens blijven in je Life-dashboard staan.</p>
   </div>
 </section>
 <section class="tab" id="tab-nieuws">
@@ -1214,7 +1226,137 @@ function writeLifeSnapshot(){
       btcEur:lifeNum(btcEur,2),
       btcChange24:lifeNum(btcChange,2)
     });
+    scheduleLifeSync();
   }catch(e){}
+}
+/* ---------- Life-dashboard synchronisatie ----------
+   Pusht alleen de whitelist-samenvatting hieronder naar
+   households/{lifeCode}.lifeFinance (merge), via hetzelfde Firebase-project
+   als de boodschappen-app. API-sleutels/settings worden hier nooit gelezen
+   en kunnen dus nooit in de payload belanden. Offline = stil falen en
+   opnieuw proberen bij de volgende verversing/save. */
+var LIFE_FIREBASE_CONFIG={
+  apiKey:"AIzaSyC4890_lYyRnjqoF8ptMtALqQebFzcjGlk",
+  authDomain:"boodschappen-mr.firebaseapp.com",
+  projectId:"boodschappen-mr",
+  storageBucket:"boodschappen-mr.firebasestorage.app",
+  messagingSenderId:"531021482624",
+  appId:"1:531021482624:web:4c7ec7d2b0f8b2831a3465"
+};
+var lifeSync={
+  code:store.get("life-sync-code-v1","")||"",
+  last:store.get("life-sync-last-v1",null),
+  state:"idle",msg:"",timer:null,ready:null,db:null,setDoc:null,doc:null
+};
+function buildLifeFinancePayload(snapshot,positionList){
+  var s=snapshot||{};
+  return {lifeFinance:{
+    updatedAt:(typeof s.updatedAt==="string"&&s.updatedAt)?s.updatedAt:new Date().toISOString(),
+    totalValue:lifeNum(s.totalValue,2),
+    totalCost:lifeNum(s.totalCost,2),
+    pl:lifeNum(s.pl,2),
+    plPct:lifeNum(s.plPct,2),
+    buffettScore:lifeNum(s.buffettScore,1),
+    btcEur:lifeNum(s.btcEur,2),
+    btcChange24:lifeNum(s.btcChange24,2),
+    positions:(positionList||[]).map(function(p){
+      var amount=lifeNum(p?p.amount:null,8),buy=lifeNum(p?p.buy:null,8);
+      return {
+        name:String(p&&p.name!=null?p.name:""),
+        type:String(p&&p.type!=null?p.type:""),
+        amount:amount,
+        buy:buy,
+        cost:(amount!=null&&buy!=null)?lifeNum(amount*buy,2):null
+      };
+    })
+  }};
+}
+function lifeSyncLastText(){
+  if(!lifeSync.last)return "";
+  var d=new Date(lifeSync.last);
+  return isNaN(d)?"":" · Laatst gesynct: "+d.toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+}
+function renderLifeSync(){
+  var form=document.getElementById("life-sync-form"),
+      status=document.getElementById("life-sync-status"),
+      disc=document.getElementById("life-sync-disconnect");
+  if(!form||!status||!disc)return;
+  form.style.display=lifeSync.code?"none":"";
+  disc.style.display=lifeSync.code?"":"none";
+  if(!lifeSync.code){
+    status.textContent=lifeSync.msg||"Niet gekoppeld. Vul dezelfde Life-code in als in je Life-dashboard.";
+  }else if(lifeSync.state==="syncing"){
+    status.textContent="⏳ Synchroniseren…"+lifeSyncLastText();
+  }else if(lifeSync.state==="offline"){
+    status.textContent="⚠️ Offline of database niet bereikbaar. Je blijft gekoppeld; bij de volgende verversing probeer ik het opnieuw."+lifeSyncLastText();
+  }else if(lifeSync.state==="waiting"){
+    status.textContent="✅ Gekoppeld. Nog geen snapshot — ververs de cijfers, dan sync ik direct.";
+  }else{
+    status.textContent="✅ Gekoppeld"+(lifeSync.last?lifeSyncLastText():" · Nog niet gesynct");
+  }
+}
+function ensureLifeFirebase(){
+  if(lifeSync.ready)return lifeSync.ready;
+  lifeSync.ready=Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
+    import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js")
+  ]).then(function(mods){
+    var app=mods[0].initializeApp(LIFE_FIREBASE_CONFIG,"life-finance");
+    lifeSync.db=mods[2].getFirestore(app);
+    lifeSync.doc=mods[2].doc;
+    lifeSync.setDoc=mods[2].setDoc;
+    return mods[1].signInAnonymously(mods[1].getAuth(app));
+  }).then(function(){return true;})
+  .catch(function(e){lifeSync.ready=null;throw e;});
+  return lifeSync.ready;
+}
+function pushLifeSync(){
+  var code=lifeSync.code;
+  if(!code)return Promise.resolve(false);
+  var snapshot=store.get("life-snapshot-finance-v1",null);
+  if(!snapshot){lifeSync.state="waiting";renderLifeSync();return Promise.resolve(false);}
+  var payload=buildLifeFinancePayload(snapshot,positions);
+  lifeSync.state="syncing";renderLifeSync();
+  return ensureLifeFirebase().then(function(){
+    if(lifeSync.code!==code)return false;
+    return lifeSync.setDoc(lifeSync.doc(lifeSync.db,"households",code),payload,{merge:true}).then(function(){return true;});
+  }).then(function(ok){
+    if(ok&&lifeSync.code===code){
+      lifeSync.state="ok";lifeSync.last=new Date().toISOString();
+      store.set("life-sync-last-v1",lifeSync.last);
+    }
+    renderLifeSync();
+    return !!ok;
+  }).catch(function(){
+    if(lifeSync.code===code)lifeSync.state="offline";
+    renderLifeSync();
+    return false;
+  });
+}
+function scheduleLifeSync(){
+  if(!lifeSync.code)return;
+  clearTimeout(lifeSync.timer);
+  lifeSync.timer=setTimeout(function(){pushLifeSync();},1200);
+}
+function connectLifeSync(){
+  var input=document.getElementById("life-sync-code");
+  var code=input?input.value.trim():"";
+  if(code.length<12||code.indexOf("/")>=0){
+    lifeSync.msg="⚠️ Kies een Life-code van minstens 12 tekens (zonder /).";
+    renderLifeSync();toast("Life-code te kort (min. 12 tekens)");return;
+  }
+  lifeSync.code=code;lifeSync.msg="";lifeSync.state="idle";
+  store.set("life-sync-code-v1",code);
+  if(input)input.value="";
+  renderLifeSync();
+  pushLifeSync().then(function(ok){if(ok)toast("🔄 Life-dashboard gesynct");});
+}
+function disconnectLifeSync(){
+  clearTimeout(lifeSync.timer);
+  lifeSync.code="";lifeSync.state="idle";lifeSync.msg="";lifeSync.last=null;
+  try{localStorage.removeItem("life-sync-code-v1");localStorage.removeItem("life-sync-last-v1");}catch(e){}
+  renderLifeSync();toast("Life-koppeling verbroken op dit toestel");
 }
 /* ---------- Posities ---------- */
 var COIN_IDS={BTC:"bitcoin",ETH:"ethereum",SOL:"solana",XRP:"ripple",ADA:"cardano",DOGE:"dogecoin",DOT:"polkadot",LINK:"chainlink",LTC:"litecoin",AVAX:"avalanche-2",MATIC:"matic-network",ATOM:"cosmos",NEAR:"near",UNI:"uniswap",XLM:"stellar"};
@@ -1367,6 +1509,7 @@ document.getElementById("tabbar").innerHTML='<span class="pill"></span>'+TABS.ma
 }).join("");
 document.getElementById("fred-key").value=settings.fredKey||"";
 document.getElementById("twelve-key").value=settings.twelveKey||"";
+renderLifeSync();
 renderRangebar();renderAll();switchTab("overzicht");window.addEventListener("resize",movePill);setTimeout(movePill,60);
 refreshAll(false);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshAll(false);});
